@@ -94,6 +94,15 @@ function isReverseReturn(quote: DbQuoteRequest, pickup?: string, dropoff?: strin
 // The quote as initial values for the operator New Booking form
 // (components/operator/BookingModal). A requested return becomes a ticked
 // return journey with its date/time/flight, so the return leg is created too.
+// The quote form's bags answer is free text ("2 bags", "2 suitcases", "2"). A plain
+// count is stored as just the number, so screens that add the word "bags" don't
+// repeat it; anything else is kept as typed.
+export function luggageFromQuote(luggage: string | null | undefined): string {
+  const t = String(luggage ?? "").trim();
+  const m = /^(\d+)\s*(?:x\s*)?(?:bags?|cases?|suitcases?)?$/i.exec(t);
+  return m ? m[1] : t;
+}
+
 export function quoteToBookingForm(quote: DbQuoteRequest): Record<string, string | boolean> {
   const p = quoteToPrefill(quote);
   const form: Record<string, string | boolean> = {
@@ -106,6 +115,8 @@ export function quoteToBookingForm(quote: DbQuoteRequest): Record<string, string
     date: p.travel_date ?? "",
     time: p.travel_time ?? "",
     notes: p.notes ?? "",
+    passengers: String(Math.max(1, Number(quote.passengers) || 1)),
+    luggage: luggageFromQuote(quote.luggage),
   };
   // Only tick the return when it really is the reverse trip: the form books the
   // return leg as drop-off → pickup, so a different return route (another

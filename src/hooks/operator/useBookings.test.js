@@ -217,6 +217,25 @@ describe("useBookings — createBooking", () => {
     }
   });
 
+  it("saves the passengers and bags on the booking and on its return leg", async () => {
+    const { result } = renderHook(() => useBookings());
+    await act(async () => {
+      await result.current.createBooking(validForm({ passengers: "3", luggage: "2", returnJourney: true, returnDate: tomorrow(), returnTime: "18:30" }));
+    });
+    expect(mockChain.insert.mock.calls.length).toBe(2);
+    for (const [row] of mockChain.insert.mock.calls) {
+      expect(row).toMatchObject({ passengers: 3, luggage: "2" });
+    }
+  });
+
+  it("falls back to one passenger and no bags when the form leaves them blank", async () => {
+    const { result } = renderHook(() => useBookings());
+    await act(async () => {
+      await result.current.createBooking(validForm({ passengers: "", luggage: "" }));
+    });
+    expect(mockChain.insert.mock.calls[0][0]).toMatchObject({ passengers: 1, luggage: null });
+  });
+
   it("charges a return once: the whole fare on the outbound, £0 on the return leg", async () => {
     const { result } = renderHook(() => useBookings());
     let out;

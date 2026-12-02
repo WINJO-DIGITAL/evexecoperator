@@ -452,6 +452,8 @@ export function useBookings({ scope = "operational" } = {}) {
         customer_phone: sanitizeText(form.phone, 30),
         customer_email: form.email?.trim() || null,
         payment_status: "Unpaid",
+        passengers:     Math.max(1, Number.parseInt(form.passengers, 10) || 1),
+        luggage:        String(form.luggage ?? "").trim() || null,
         source:         "operator",
         operator_response:     "accepted",
         operator_responded_at: new Date().toISOString(),
