@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { timeToMinutes, quoteToPrefill, quoteToBookingForm, looksLikeAirport } from "./bookingUtils";
+import { timeToMinutes, quoteToPrefill, quoteToBookingForm, looksLikeAirport, canCreateBookingFromQuote } from "./bookingUtils";
 import type { DbQuoteRequest } from "./database.types";
 
 describe("timeToMinutes", () => {
@@ -183,5 +183,17 @@ describe("looksLikeAirport", () => {
     expect(looksLikeAirport("18 Lowther Rd, Fleetwood")).toBe(false);
     expect(looksLikeAirport("Airportside Lane")).toBe(false);
     expect(looksLikeAirport(null)).toBe(false);
+  });
+});
+
+describe("canCreateBookingFromQuote", () => {
+  const base = { customer_response: null, status: "new" } as Parameters<typeof canCreateBookingFromQuote>[0];
+  it("only when the customer has said yes", () => {
+    expect(canCreateBookingFromQuote({ ...base, customer_response: "yes" })).toBe(true);
+    expect(canCreateBookingFromQuote({ ...base, customer_response: null })).toBe(false);
+    expect(canCreateBookingFromQuote({ ...base, customer_response: "no" })).toBe(false);
+  });
+  it("not once the quote is already converted", () => {
+    expect(canCreateBookingFromQuote({ ...base, customer_response: "yes", status: "converted" })).toBe(false);
   });
 });

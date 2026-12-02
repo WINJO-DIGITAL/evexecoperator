@@ -5,7 +5,7 @@ import QuoteDetailModal from "@/components/operator/QuoteDetailModal";
 import InboxMail from "@/components/operator/InboxMail";
 import { useOperator } from "@/components/operator/OperatorContext";
 import { useOperatorToast } from "@/components/operator/Toast";
-import { quoteToBookingForm } from "@/lib/bookingUtils";
+import { quoteToBookingForm, canCreateBookingFromQuote } from "@/lib/bookingUtils";
 import { QUOTE_REQUEST_STATUS, CONTACT_MESSAGE_STATUS } from "@/lib/database.types";
 
 // Everything waiting on the office that isn't a booking yet: website quote
@@ -20,6 +20,11 @@ export default function InboxPage() {
   const fail = useCallback((what) => toast({ message: `Couldn't ${what} — check connection and try again`, type: "error" }), [toast]);
 
   const convertQuote = useCallback((quote) => {
+    // Only a quote the customer has accepted can become a booking.
+    if (!canCreateBookingFromQuote(quote)) {
+      toast({ message: "The customer has not accepted this quote yet", type: "error" });
+      return;
+    }
     openNewBooking(quoteToBookingForm(quote), {
       eyebrow: "Quote Request",
       heading: "Create Booking",
@@ -28,7 +33,7 @@ export default function InboxPage() {
         if (!ok) fail("mark the quote as converted");
       },
     });
-  }, [openNewBooking, inbox, fail]);
+  }, [openNewBooking, inbox, fail, toast]);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 lg:px-10 lg:py-8">
@@ -58,7 +63,7 @@ export default function InboxPage() {
           toast={toast}
           onClose={() => setOpenQuote(null)}
           onSaved={() => inbox.refetch?.()}
-          onConvert={() => { const q = openQuote; setOpenQuote(null); convertQuote(q); }}
+          onConvert={() => { const q = inbox.quoteRequests.find((x) => x.id === openQuote.id) ?? openQuote; setOpenQuote(null); convertQuote(q); }}
           onDismiss={async () => { const id = openQuote.id; setOpenQuote(null); if (!(await inbox.setQuoteStatus(id, QUOTE_REQUEST_STATUS.DISMISSED))) fail("dismiss the quote"); }}
         />
       )}

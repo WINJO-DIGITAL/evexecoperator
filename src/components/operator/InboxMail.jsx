@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { ArrowLeft, CheckCircle2, Mail, MapPin, Phone, PhoneMissed, RotateCcw, Inbox as InboxIcon } from "lucide-react";
 import { fmtDayDate, fmtDate } from "@/lib/dates";
+import { canCreateBookingFromQuote } from "@/lib/bookingUtils";
 
 // The Inbox as an email list: everything waiting on the office (quote requests,
 // missed calls, website messages) on the left, the chosen item on the right.
@@ -124,7 +125,13 @@ function Detail({ item, onBack, onOpenQuote, onDismissQuote, onConvertQuote, onT
       <footer className="flex flex-wrap items-center gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
         {item.type === "quote" && (
           <>
-            <button onClick={() => onConvertQuote(r)} disabled={!item.open} className="inline-flex min-h-[40px] items-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-black transition hover:bg-amber-400 disabled:opacity-40">Create Booking</button>
+            {canCreateBookingFromQuote(r) ? (
+              <button onClick={() => onConvertQuote(r)} disabled={!item.open} className="inline-flex min-h-[40px] items-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-black transition hover:bg-amber-400 disabled:opacity-40">Create Booking</button>
+            ) : (
+              <span className="inline-flex min-h-[40px] items-center text-sm text-slate-500">
+                {r.customer_response === "no" ? "Customer declined the quote" : r.quoted_price == null ? "Send the price first" : "Waiting for the customer to accept the quote"}
+              </span>
+            )}
             <button onClick={() => onOpenQuote?.(r)} className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 px-4 text-sm font-medium text-[#0F1B33] transition hover:bg-slate-50">{r.quoted_price != null ? "Edit price" : "Add price"}</button>
             {item.open && <button onClick={() => onDismissQuote(r.id)} className="inline-flex min-h-[40px] items-center rounded-xl px-3 text-sm font-medium text-slate-500 transition hover:text-[#0F1B33]">Dismiss</button>}
           </>
