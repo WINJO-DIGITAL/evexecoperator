@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { parsePrice, quoteText, ddmmyyyy, hhmm, quotePrice, ukStamp } from "@/lib/operator/quoteText";
+import { canCreateBookingFromQuote } from "@/lib/bookingUtils";
 
 // One website quote request: its details, the office's price, and the two-tap text
 // the customer gets. Confirm saves the price and queues the text (Today → Texts to
@@ -125,7 +126,9 @@ export default function QuoteDetailModal({ quote, businessName, onClose, onSaved
             {busy ? "Saving…" : "Confirm price and open Messages"}
           </button>
           <div className="flex gap-2">
-            <button onClick={onConvert} className="flex-1 rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-semibold text-amber-800">Create Booking</button>
+            {canCreateBookingFromQuote(quote) && (
+              <button onClick={onConvert} className="flex-1 rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-semibold text-amber-800">Create Booking</button>
+            )}
             <button onClick={onDismiss} className="flex-1 rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-sm font-semibold text-slate-600">Dismiss</button>
           </div>
         </div>

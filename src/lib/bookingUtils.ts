@@ -1,4 +1,4 @@
-import type { DbQuoteRequest } from "@/lib/database.types";
+import { QUOTE_REQUEST_STATUS, type DbQuoteRequest } from "@/lib/database.types";
 import { fmtDate } from "./dates";
 
 // Minimum gap required between two jobs assigned to the same driver on the
@@ -117,4 +117,11 @@ export function quoteToBookingForm(quote: DbQuoteRequest): Record<string, string
     form.returnFlight = quote.return_flight_number ?? "";
   }
   return form;
+}
+
+// A booking can only be created from a quote once the customer has said yes to
+// the price the office sent. Requests still waiting for a price or a reply, and
+// quotes the customer declined, must not offer "Create Booking".
+export function canCreateBookingFromQuote(quote: Pick<DbQuoteRequest, "customer_response" | "status">): boolean {
+  return quote.customer_response === "yes" && quote.status !== QUOTE_REQUEST_STATUS.CONVERTED;
 }
