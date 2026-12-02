@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { timeToMinutes, quoteToPrefill, quoteToBookingForm, looksLikeAirport, canCreateBookingFromQuote } from "./bookingUtils";
+import { timeToMinutes, quoteToPrefill, quoteToBookingForm, looksLikeAirport, canCreateBookingFromQuote, luggageFromQuote } from "./bookingUtils";
 import type { DbQuoteRequest } from "./database.types";
 
 describe("timeToMinutes", () => {
@@ -195,5 +195,22 @@ describe("canCreateBookingFromQuote", () => {
   });
   it("not once the quote is already converted", () => {
     expect(canCreateBookingFromQuote({ ...base, customer_response: "yes", status: "converted" })).toBe(false);
+  });
+});
+
+describe("passengers and bags from a quote", () => {
+  it("fills the booking form with the quote's passengers and bags", () => {
+    const form = quoteToBookingForm(makeQuote({ passengers: 3, luggage: "2 bags" }));
+    expect(form.passengers).toBe("3");
+    expect(form.luggage).toBe("2");
+  });
+  it("defaults to one passenger when the quote has none", () => {
+    expect(quoteToBookingForm(makeQuote({ passengers: null as unknown as number })).passengers).toBe("1");
+  });
+  it("keeps bag text that is not a plain count", () => {
+    expect(luggageFromQuote("2 large + golf clubs")).toBe("2 large + golf clubs");
+    expect(luggageFromQuote("3")).toBe("3");
+    expect(luggageFromQuote("2 suitcases")).toBe("2");
+    expect(luggageFromQuote(null)).toBe("");
   });
 });

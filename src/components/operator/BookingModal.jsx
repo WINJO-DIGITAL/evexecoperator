@@ -173,7 +173,7 @@ function Select({ value, onChange, options, placeholder }) {
   );
 }
 
-function Input({ value, onChange, placeholder, type = "text", list, onFocus }) {
+function Input({ value, onChange, placeholder, type = "text", list, onFocus, inputMode }) {
   return (
     <input
       type={type}
@@ -182,6 +182,7 @@ function Input({ value, onChange, placeholder, type = "text", list, onFocus }) {
       onFocus={onFocus}
       placeholder={placeholder}
       list={list}
+      inputMode={inputMode}
       className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#0F1B33] outline-none placeholder:text-slate-400 focus:border-amber-400/40 transition"
     />
   );
@@ -203,6 +204,8 @@ const empty = {
   flight: "",
   date: "",
   time: "",
+  passengers: "1",
+  luggage: "",
   returnJourney: false,
   returnDate: "",
   returnTime: "",
@@ -352,6 +355,7 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
     if (!form.dropoff.trim()) e.dropoff = "Drop-off location is required";
     if (!form.date) e.date = "Date is required";
     if (!form.time) e.time = "Pickup time is required";
+    if (form.passengers !== "" && !(Number.parseInt(form.passengers, 10) >= 1)) e.passengers = "Enter at least 1 passenger";
     if (form.returnJourney) {
       if (!form.returnDate) e.returnDate = "Return date is required";
       if (!form.returnTime) e.returnTime = "Return time is required";
@@ -514,6 +518,12 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
                 </Field>
                 <Field label="Pickup Time" icon={Clock} error={errors.time}>
                   <Input value={form.time} onChange={set("time")} type="time" />
+                </Field>
+                <Field label="Passengers" error={errors.passengers}>
+                  <Input value={form.passengers} onChange={set("passengers")} inputMode="numeric" placeholder="1" />
+                </Field>
+                <Field label="Bags">
+                  <Input value={form.luggage} onChange={set("luggage")} inputMode="numeric" placeholder="e.g. 2" />
                 </Field>
               </div>
             </div>
