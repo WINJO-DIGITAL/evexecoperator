@@ -80,6 +80,10 @@ export function shapedBooking(row) {
     paymentMethod: row.payment_method ?? null,
     priority: row.priority ?? false,
     notes: row.notes ?? row.operator_note ?? "",
+    // What the cancellation deadline needs (free-cancellation line in confirmation texts).
+    createdAt: row.created_at ?? null,
+    tenantId: row.tenant_id ?? null,
+    termsVersion: row.terms_version ?? null,
     updatedAt: row.updated_at ?? null,
     createdAt: row.created_at ?? null,
   };

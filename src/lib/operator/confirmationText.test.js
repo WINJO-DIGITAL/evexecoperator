@@ -1,24 +1,43 @@
-import { describe, it, expect } from "vitest";
-import { confirmationMessage, confirmationHref, bookingPageUrl } from "./confirmationText";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { confirmationMessage, confirmationHref, bookingPageUrl, displayPhone } from "./confirmationText";
 
+// The shape the operator app's booking drawer gets (see shapedBooking).
 const booking = {
-  id: "b-1", ref: "EVX-ABC123", customer: "Johno Horrocks", phone: "07359949370",
-  route: "Blackpool to Manchester Airport", travelDate: "2026-12-06", time: "12:00",
-  paymentStatus: "Unpaid",
+  id: "EVX-5ZULZM339P8V", dbId: "6f1c2b7e-9a3d-4e5f-8a1b-2c3d4e5f6a7b",
+  customer: "Johno Horrocks", phone: "07359949370",
+  route: "Admiral Heights → Manchester Airport", travelDate: "2026-12-06", time: "12:00",
+  paymentStatus: "Unpaid", createdAt: "2026-12-01T09:00:00Z", tenantId: "00000000-0000-0000-0000-000000000001",
+  termsVersion: null, notes: null, returnJourney: false, source: "operator", operatorResponse: "accepted",
 };
 
+afterEach(() => vi.useRealTimers());
+
 describe("confirmationMessage", () => {
-  it("says it is confirmed, with the route, date and time in house style", () => {
+  it("uses the booking reference, not 'undefined'", () => {
     const text = confirmationMessage(booking, { businessName: "EV Exec" });
-    expect(text).toMatch(/^Hi Johno, your EV Exec booking EVX-ABC123 is confirmed\./);
-    expect(text).toContain("Blackpool to Manchester Airport");
-    expect(text).toContain("06/12/2026 at 12:00");
+    expect(text).toMatch(/^Hi Johno, your EV Exec booking EVX-5ZULZM339P8V is confirmed\./);
+    expect(text).not.toContain("undefined");
   });
 
-  it("links to the booking page to pay, not a new checkout", () => {
+  it("writes the route with 'to' and the date and time in house style", () => {
     const text = confirmationMessage(booking, { businessName: "EV Exec" });
-    expect(text).toContain(bookingPageUrl("b-1"));
-    expect(text).toContain("Pay by card or choose cash:");
+    expect(text).toContain("Admiral Heights to Manchester Airport");
+    expect(text).toContain("06/12/2026 at 12:00");
+    expect(text).not.toContain("→");
+  });
+
+  it("links to the booking page by database ID, not the reference", () => {
+    const text = confirmationMessage(booking, { businessName: "EV Exec" });
+    expect(text).toContain(bookingPageUrl(booking.dbId));
+    expect(text).not.toContain("id=EVX-");
+  });
+
+  it("gives the free-cancellation deadline from the booking's own policy", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T09:00:00Z"));
+    const text = confirmationMessage(booking, { businessName: "EV Exec" });
+    // 48 hours before a 12:00 pickup on 06/12/2026
+    expect(text).toContain("Free cancellation until 12:00 on 04/12/2026.");
   });
 
   it("leaves out the payment line once the booking is paid", () => {
@@ -26,8 +45,23 @@ describe("confirmationMessage", () => {
     expect(text).not.toContain("Pay by card");
   });
 
-  it("adds the contact number when given", () => {
-    expect(confirmationMessage(booking, { contactPhone: "07721 070370" })).toContain("Questions? 07721 070370");
+  it("puts a blank line between each paragraph", () => {
+    const text = confirmationMessage(booking, { businessName: "EV Exec", contactPhone: "07721070370" });
+    expect(text).not.toMatch(/\n\n\n/);
+    expect(text).toMatch(/is confirmed\.\n[^\n]+\n[^\n]+\n\nPay by card/);
+    expect(text).toMatch(/\n\nQuestions\? 07721 070370$/);
+  });
+
+  it("writes the contact number the way the website does", () => {
+    expect(confirmationMessage(booking, { contactPhone: "07721070370" })).toContain("Questions? 07721 070370");
+  });
+});
+
+describe("displayPhone", () => {
+  it("splits a UK mobile after the area code", () => {
+    expect(displayPhone("07721070370")).toBe("07721 070370");
+    expect(displayPhone("07721 070370")).toBe("07721 070370");
+    expect(displayPhone("+44 7721 070370")).toBe("+44 7721 070370");
   });
 });
 
