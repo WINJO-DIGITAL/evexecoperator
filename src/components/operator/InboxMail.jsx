@@ -129,7 +129,7 @@ function Detail({ item, onBack, onOpenQuote, onDismissQuote, onConvertQuote, onT
               <button onClick={() => onConvertQuote(r)} disabled={!item.open} className="inline-flex min-h-[40px] items-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-black transition hover:bg-amber-400 disabled:opacity-40">Create Booking</button>
             ) : (
               <span className="inline-flex min-h-[40px] items-center text-sm text-slate-500">
-                {r.customer_response === "no" ? "Customer declined the quote" : r.quoted_price == null ? "Send the price first" : "Waiting for the customer to accept the quote"}
+                {r.status === "converted" ? "Booking created" : r.customer_response === "no" ? "Customer declined the quote" : r.quoted_price == null ? "Send the price first" : "Waiting for the customer to accept the quote"}
               </span>
             )}
             <button onClick={() => onOpenQuote?.(r)} className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 px-4 text-sm font-medium text-[#0F1B33] transition hover:bg-slate-50">{r.quoted_price != null ? "Edit price" : "Add price"}</button>
