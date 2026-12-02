@@ -17,6 +17,9 @@ import ETACountdown from "./ETACountdown";
 import FlightVerificationCard from "@/components/FlightVerificationCard";
 import { fmtTime, fmtDateTime, fmtDayDate } from "@/lib/dates";
 import { looksLikeAirport } from "@/lib/bookingUtils";
+import { confirmationHref } from "@/lib/operator/confirmationText";
+import { brandFrom } from "@/lib/brand";
+import { useOperator } from "./OperatorContext";
 import { isReturnLeg } from "@/lib/operator/bookingBuckets";
 
 function Row({ icon: Icon, label, value, muted }) {
@@ -634,6 +637,9 @@ export default function BookingDetailDrawer({
   const [linkBusy, setLinkBusy] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [linkResult, setLinkResult] = useState(null);
+  const { profile: operatorProfile } = useOperator();
+  const operatorBusinessName = brandFrom(operatorProfile.tenant).name || "";
+  const operatorContactPhone = operatorProfile.tenant?.contact_phone || null;
   const drawerRef = useRef(null);
   const bookingId = booking?.id;
   // A reminder the office can send by text (opens Messages filled in): only for a
@@ -1010,6 +1016,14 @@ export default function BookingDetailDrawer({
                           onSelect={(m) => onUpdatePaymentMethod?.(booking.id, m)}
                         />
                       </div>
+                    )}
+                    {confirmationHref(booking, { businessName: operatorBusinessName, contactPhone: operatorContactPhone }) && (
+                      <a
+                        href={confirmationHref(booking, { businessName: operatorBusinessName, contactPhone: operatorContactPhone })}
+                        className="mt-3 ml-0 inline-flex items-center gap-2 rounded-xl border border-amber-500/40 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/10"
+                      >
+                        <Send className="h-3.5 w-3.5" />Text confirmation to customer
+                      </a>
                     )}
                     {onSendPaymentLink && (booking.paymentStatus ?? "Unpaid") !== "Paid" && !isReturnLeg(booking) && (
                       <button
