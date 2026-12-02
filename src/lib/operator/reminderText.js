@@ -19,18 +19,17 @@ export function whenText(travelDate, today) {
   return `in ${n} days`;
 }
 
-/** The message text for a booking (no greeting name means "there"). */
+/** The message text for a booking (no greeting name means "there"). Each
+ *  paragraph is separated by a blank line. */
 export function reminderMessage(b, today, { businessName = "EV Exec", contactPhone = null } = {}) {
   const first = (b.customer || "").trim().split(/\s+/)[0] || "there";
-  const lines = [
+  const paragraphs = [
     `Hi ${first}, reminder: your ${businessName} transfer is ${whenText(b.travelDate, today)}.`,
-    "",
-    b.route && b.route !== "—" ? b.route : null,
-    `${fmtDate(b.travelDate)} at ${b.time}`,
+    [b.route && b.route !== "—" ? b.route : null, `${fmtDate(b.travelDate)} at ${b.time}`].filter(Boolean).join("\n"),
     b.driverId && b.driver ? `Your driver is ${b.driver}.` : null,
-    contactPhone ? `\nQuestions: ${contactPhone}` : null,
-  ].filter((l) => l !== null);
-  return lines.join("\n");
+    contactPhone ? `Questions: ${contactPhone}` : null,
+  ].filter(Boolean);
+  return paragraphs.join("\n\n");
 }
 
 /** Two-tap sms: link for the reminder, or null when there is nothing to send. */

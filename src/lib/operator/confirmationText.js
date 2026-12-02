@@ -45,10 +45,13 @@ export function confirmationMessage(b, { businessName = "", contactPhone = null 
     "",
     b.dbId && b.paymentStatus !== "Paid" ? `Pay by card or choose cash: ${bookingPageUrl(b.dbId)}` : null,
     "",
+    "",
     cancel || null,
+    "",
     contactPhone ? `Questions? ${displayPhone(contactPhone)}` : null,
   ].filter((l) => l !== null);
-  return lines.join("\n");
+  // Collapse repeated blank lines, so each paragraph has exactly one gap.
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
 /** Two-tap sms: link for the confirmation, or null when the booking has no phone number. */

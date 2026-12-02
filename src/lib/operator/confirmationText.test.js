@@ -45,6 +45,13 @@ describe("confirmationMessage", () => {
     expect(text).not.toContain("Pay by card");
   });
 
+  it("puts a blank line between each paragraph", () => {
+    const text = confirmationMessage(booking, { businessName: "EV Exec", contactPhone: "07721070370" });
+    expect(text).not.toMatch(/\n\n\n/);
+    expect(text).toMatch(/is confirmed\.\n[^\n]+\n[^\n]+\n\nPay by card/);
+    expect(text).toMatch(/\n\nQuestions\? 07721 070370$/);
+  });
+
   it("writes the contact number the way the website does", () => {
     expect(confirmationMessage(booking, { contactPhone: "07721070370" })).toContain("Questions? 07721 070370");
   });
