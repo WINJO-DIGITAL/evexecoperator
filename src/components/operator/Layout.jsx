@@ -16,6 +16,7 @@ import { playNewBookingChime } from "@/lib/operator/notificationSound";
 import { useTenantProfile } from "@/hooks/operator/useTenantProfile";
 import { pricingFromTenant } from "@/lib/prices";
 import { brandFrom } from "@/lib/brand";
+import { standardFromTenant } from "@/lib/operator/vehicleClass";
 import { bookingPageLink } from "@/lib/operator/portals";
 import { useQuoteRequests } from "@/hooks/useQuoteRequests";
 import { useMissedCalls as useInboxMissedCalls } from "@/hooks/useMissedCalls";
@@ -270,7 +271,7 @@ export default function Layout({ children, onSignOut }) {
       setMissedCallResolved: inboxCalls.setResolved,
       setContactMessageStatus: messages.setStatus,
     },
-    profile: { tenant: profile.tenant, user: profile.user, pricing: pricingFromTenant(profile.tenant?.pricing), brand: brandFrom(profile.tenant), reload: profile.reload },
+    profile: { tenant: profile.tenant, user: profile.user, pricing: pricingFromTenant(profile.tenant?.pricing), standard: standardFromTenant(profile.tenant?.standard_pricing), hasVehicleClasses: Boolean(profile.tenant && "standard_pricing" in profile.tenant), brand: brandFrom(profile.tenant), reload: profile.reload },
   }), [
     openNewBooking, inboxCount, profile.tenant, profile.user, profile.reload,
     quotes.quoteRequests, quotes.loading, quotes.setStatus,

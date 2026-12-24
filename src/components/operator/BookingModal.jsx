@@ -5,6 +5,7 @@ import { X, Plane, MapPin, Clock, User, Car, PoundSterling, ChevronDown, ArrowLe
 import { useDrivers } from "@/hooks/operator/useDrivers";
 import { fixedTripPrice } from "@/lib/prices";
 import { useOperator } from "./OperatorContext";
+import { CLASS_LABELS, fitNote, standardTripPrice } from "@/lib/operator/vehicleClass";
 import { looksLikeAirport } from "@/lib/bookingUtils";
 
 // Builds a de-duplicated list of past customers from the bookings feed, so a
@@ -210,6 +211,7 @@ const empty = {
   returnDate: "",
   returnTime: "",
   returnFlight: "",
+  vehicleClass: "executive",
   driver: "",
   price: "",
   notes: "",
@@ -218,7 +220,9 @@ const empty = {
 // `eyebrow` / `heading` label the form for where it was opened from (a return
 // journey, a converted quote); a plain new booking uses the defaults.
 export default function BookingModal({ open, onClose, onSubmit, initialValues, customers = [], eyebrow, heading }) {
-  const { pricing } = useOperator().profile;
+  const { pricing, standard: standardPrices } = useOperator().profile;
+  // The vehicle is asked only while Standard is on offer (Settings → Prices).
+  const standard = standardPrices?.enabled ? standardPrices : null;
   const { drivers } = useDrivers();
   const vehicles = useMemo(
     () => drivers.map((d) => ({ id: d.id, label: d.kind === "partner" ? `${d.name} — trusted partner` : `${d.name} — ${d.vehicle}` })),
@@ -328,14 +332,20 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
     priceFor.pickup !== form.pickup ||
     priceFor.dropoff !== form.dropoff ||
     priceFor.returnJourney !== form.returnJourney ||
-    priceFor.pricing !== pricing
+    priceFor.pricing !== pricing ||
+    priceFor.standard !== standard ||
+    priceFor.vehicleClass !== form.vehicleClass ||
+    priceFor.passengers !== form.passengers ||
+    priceFor.luggage !== form.luggage
   ) {
-    setPriceFor({ pickup: form.pickup, dropoff: form.dropoff, returnJourney: form.returnJourney, pricing });
+    setPriceFor({ pickup: form.pickup, dropoff: form.dropoff, returnJourney: form.returnJourney, pricing, standard, vehicleClass: form.vehicleClass, passengers: form.passengers, luggage: form.luggage });
     // Never override a typed or pre-filled price.
     if (!form.price || priceAuto) {
       // The operator's own price list (Settings → Prices): whichever end of the
       // trip is a listed place sets the price.
-      const suggested = getSuggestedPrice(form.pickup, form.dropoff, form.returnJourney, pricing.airports);
+      const suggested = standard && form.vehicleClass === "standard"
+        ? standardTripPrice([form.pickup, form.dropoff], form.returnJourney, form.passengers, form.luggage, standard)
+        : getSuggestedPrice(form.pickup, form.dropoff, form.returnJourney, pricing.airports);
       if (suggested !== null) {
         setPriceAuto(true);
         setForm((f) => ({ ...f, price: String(suggested) }));
@@ -374,7 +384,8 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
     setSubmitError(null);
     try {
       const numPrice = form.price ? Number(form.price) || null : null;
-      await onSubmit?.({ ...form, price: numPrice });
+      const { vehicleClass, ...details } = form;
+      await onSubmit?.({ ...details, ...(standard ? { vehicleClass } : {}), price: numPrice });
       setSubmitted(true);
       closeTimerRef.current = setTimeout(onClose, 1200);
     } catch (err) {
@@ -385,6 +396,8 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
   }
 
   if (!open) return null;
+
+  const driverNote = standard ? fitNote(form, drivers.find((d) => d.id === form.driver)) : null;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
@@ -565,10 +578,34 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
               )}
             </div>
 
+            {standard && (
+              <div>
+                <p className="mb-2 flex items-center gap-2 text-xs text-slate-500"><Car className="h-3.5 w-3.5" />Vehicle</p>
+                <div role="radiogroup" aria-label="Vehicle" className="grid grid-cols-2 gap-2">
+                  {Object.entries(CLASS_LABELS).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={form.vehicleClass === value}
+                      onClick={() => set("vehicleClass")(value)}
+                      className={`rounded-2xl border px-3 py-3 text-sm font-medium transition ${form.vehicleClass === value ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {form.vehicleClass === "standard" && !form.price && form.pickup && form.dropoff && (
+                  <p className="mt-2 text-xs text-slate-600">No Standard price is set for this journey and party. Enter the price you have agreed.</p>
+                )}
+              </div>
+            )}
+
             {/* Driver + Price */}
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Assign Driver" icon={Car}>
                 <Select value={form.driver} onChange={set("driver")} options={vehicles} placeholder="Leave unassigned" />
+                {driverNote && <p className="mt-1.5 text-xs text-amber-800">Check the vehicle: {driverNote}.</p>}
               </Field>
               <Field label={form.returnJourney ? "Fixed Price (return, both ways)" : "Fixed Price"} icon={PoundSterling}>
                 <div className="relative">

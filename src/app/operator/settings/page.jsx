@@ -39,6 +39,7 @@ import PlatformSettings from "@/components/operator/PlatformSettings";
 import { fmtDateTime } from "@/lib/dates";
 import { useTenantProfile } from "@/hooks/operator/useTenantProfile";
 import { pricingForSave, pricingFromTenant, pricingProblem } from "@/lib/prices";
+import StandardPrices from "@/components/operator/StandardPrices";
 import { BUILT_IN_LOGO_SRC, DEFAULT_ACCENT, DEFAULT_PRIMARY, EV_EXEC_TENANT_ID, brandFrom, brandWarning, isHexColour, logoFileProblem } from "@/lib/brand";
 import { useOperator } from "@/components/operator/OperatorContext";
 import AuditLogTab from "@/components/AuditLogTab";
@@ -635,7 +636,7 @@ function MoneyInput({ value, onChange, label, disabled, hideLabel = false }) {
 }
 
 function PriceSettings({ toast }) {
-  const { tenant, canEdit, loading, error, savePricing } = useTenantProfile();
+  const { tenant, canEdit, loading, error, savePricing, saveStandardPricing } = useTenantProfile();
   const { profile } = useOperator();
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -746,6 +747,17 @@ function PriceSettings({ toast }) {
       </div>
 
       {canEdit && <SaveButton onClick={handleSave} busy={busy} label="Save Prices" />}
+
+      {/* EV Executive and Standard are EV Exec's own names, used on its booking form only. */}
+      {tenant.id === EV_EXEC_TENANT_ID && "standard_pricing" in tenant && (
+        <StandardPrices
+          stored={tenant.standard_pricing}
+          airports={pricingFromTenant(tenant.pricing).airports}
+          canEdit={canEdit}
+          toast={toast}
+          onSave={async (s) => { const saved = await saveStandardPricing(s); profile.reload?.(); return saved; }}
+        />
+      )}
     </div>
   );
 }

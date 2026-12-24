@@ -207,3 +207,11 @@ On 16/11/2026 the Operator app's service-key lookups failed with 401 `UNAUTHORIZ
 - `/api/quote-price` and `/api/booking-response` use `caller.db` for the quote, business details and the queued text. Migration `20261116172304_staff_insert_operator_sms_tasks.sql` (in `evexec`, applied) lets staff insert their own business's `operator_sms_tasks` (they could already read and update them); tested as a rolled-back staff user (allowed) and a non-staff user (refused).
 - Routes that need the service key itself (Drivers invites, Team, platform, payment links) are unchanged; they depend on the service lookup working.
 - Tests: `src/lib/server/staff.test.ts`, `quote-price.test.ts` (service key refused).
+
+## Update — 2026-12-24: Standard vehicle option (built, off, not deployed)
+
+Two vehicle classes: **EV Executive** (the electric cars) and **Standard** (a comfortable car at a lower price; may be petrol, diesel or hybrid). Design, launch order and limits: `evexec/docs/superpowers/specs/2026-12-24-standard-vehicle-design.md`.
+
+- **Data:** `bookings.vehicle_class` (`executive` / `standard` / null for jobs from before the choice), `drivers.vehicle_class/vehicle_seats/vehicle_bags`, `tenants.standard_pricing` saved only by `update_tenant_standard_pricing`. Migration `evexec/supabase/pending/20261224150000_vehicle_classes.sql`, **not applied**; all three apps work without it. Never use `bookings.vehicle_type` for this: it says "Standard" on every old row.
+- **Rules:** never invent or derive a Standard price (blank = not available); a Standard job must never fall back to the EV Executive price; Standard is good value, reliable and comfortable, never "executive" or "chauffeur", never second best; vehicle matching compares class, seats and suitcases only and only advises. It must never claim to check licences or insurance.
+- **Operator app:** `src/lib/operator/vehicleClass.js` (labels, prices, `fitNote`; keep in step with `evexec/lib/pricing.js`), `StandardPrices.jsx` (Settings, Prices; EV Exec only), vehicle choice in `BookingModal.jsx` and the booking drawer, driver vehicle details, "Standard" and "Check Vehicle" tags in the list.

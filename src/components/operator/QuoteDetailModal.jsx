@@ -1,5 +1,6 @@
 "use client";
 
+import { classLabel } from "@/lib/operator/vehicleClass";
 import { useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -67,6 +68,7 @@ export default function QuoteDetailModal({ quote, businessName, onClose, onSaved
     ["Date", quote.pickup_date ? `${ddmmyyyy(quote.pickup_date)}${quote.pickup_time ? ` at ${hhmm(quote.pickup_time)}` : ""}` : null],
     ["Passengers", quote.passengers],
     ["Luggage", quote.luggage],
+    ["Vehicle", classLabel(quote.vehicle_class)],
     ["Flight", quote.flight_number],
     ["Return", quote.return_required ? `${quote.return_date ? ddmmyyyy(quote.return_date) : "date to confirm"}${quote.return_time ? ` at ${hhmm(quote.return_time)}` : ""}${quote.return_destination ? ` to ${quote.return_destination}` : ""}` : null],
     ["Phone", quote.phone],

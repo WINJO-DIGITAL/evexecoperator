@@ -58,6 +58,7 @@ export interface DbBooking {
   operator_note?: string | null;
   driver_notes?: string | null;
   vehicle_type?: string | null;
+  vehicle_class?: "executive" | "standard" | null;
   source?: string | null;
 
   // Proof-of-job (P0 #4) — actual clock times the driver app records.
@@ -119,6 +120,7 @@ export interface DbQuoteRequest {
   pickup_time: string | null;
   passengers: number | null;
   luggage: string | null;
+  vehicle_class?: "executive" | "standard" | null;
   return_required: boolean | null;
   return_date: string | null;
   return_time: string | null;

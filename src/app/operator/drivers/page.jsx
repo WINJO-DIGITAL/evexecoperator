@@ -1,5 +1,7 @@
 "use client";
 
+import { useOperator } from "@/components/operator/OperatorContext";
+import { CLASS_LABELS } from "@/lib/operator/vehicleClass";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -38,6 +40,7 @@ const KINDS = [
 
 // ── Driver form modal (used for both Add and Edit) ────────────────────────────
 function DriverFormModal({ title, initial, submitLabel, onClose, onSubmit, isNew = false }) {
+  const { hasVehicleClasses } = useOperator().profile;
   const [form, setForm] = useState(
     initial ?? { kind: "driver", name: "", phone: "", email: "", vehicle: "", plate: "", invite: true }
   );
@@ -58,7 +61,8 @@ function DriverFormModal({ title, initial, submitLabel, onClose, onSubmit, isNew
     setSubmitting(true);
     setSubmitError(null);
     try {
-      await onSubmit(form);
+      const { vehicleClass, seats, bags, ...rest } = form;
+      await onSubmit(hasVehicleClasses ? { ...rest, vehicleClass, seats, bags } : rest);
     } catch (err) {
       setSubmitError(err?.message ?? "An error occurred. Please try again.");
     } finally {
@@ -129,6 +133,26 @@ function DriverFormModal({ title, initial, submitLabel, onClose, onSubmit, isNew
                 />
               </div>
             ))}
+
+            {hasVehicleClasses && (
+              <div>
+                <p className="mb-2 text-xs text-slate-500">Vehicle Details (optional)</p>
+                <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2">
+                  <label className="block"><span className="mb-1 block text-xs text-slate-500">Type</span>
+                    <select value={form.vehicleClass ?? ""} onChange={set("vehicleClass")} className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-sm text-[#0F1B33] outline-none focus:border-amber-400/40">
+                      <option value="">{partner ? "Either" : "Not set"}</option>
+                      {Object.entries(CLASS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </label>
+                  {[["seats", "Passengers"], ["bags", "Suitcases"]].map(([key, label]) => (
+                    <label key={key} className="block"><span className="mb-1 block text-xs text-slate-500">{label}</span>
+                      <input type="number" inputMode="numeric" min="0" value={form[key] ?? ""} onChange={set(key)} className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-sm text-[#0F1B33] outline-none focus:border-amber-400/40" />
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-slate-500">Used to point out a job that may not suit this vehicle. It does not check licences or insurance: that stays with you.</p>
+              </div>
+            )}
 
             {isNew && !partner && (
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
@@ -620,7 +644,7 @@ export default function DriversPage() {
         <DriverFormModal
           title={editModal.kind === "partner" ? "Edit Partner" : "Edit Driver"}
           submitLabel="Save Changes"
-          initial={{ kind: editModal.kind, name: editModal.name, phone: editModal.phone === "—" ? "" : editModal.phone, email: editModal.email ?? "", vehicle: editModal.vehicle === "—" ? "" : editModal.vehicle, plate: editModal.plate === "—" ? "" : editModal.plate }}
+          initial={{ kind: editModal.kind, name: editModal.name, phone: editModal.phone === "—" ? "" : editModal.phone, email: editModal.email ?? "", vehicle: editModal.vehicle === "—" ? "" : editModal.vehicle, plate: editModal.plate === "—" ? "" : editModal.plate, vehicleClass: editModal.vehicleClass ?? "", seats: editModal.seats ?? "", bags: editModal.bags ?? "" }}
           onClose={() => setEditModal(null)}
           onSubmit={handleEditDriver}
         />

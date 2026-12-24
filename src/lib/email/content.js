@@ -7,6 +7,7 @@
 // is enough. Dates DD/MM/YYYY, times HH:MM (UK).
 
 import { renderEmail, renderText, when, longDate, hhmm, relativeDay, esc, mapsSearch, mapsDirections, calendarUrl } from './template.js';
+import { classLabel } from '../operator/vehicleClass.js';
 import { getStops, getPrice, onPriceList, paymentLine, needsPayment } from './format.js';
 import * as P from './cancellation.js';
 import { withBrandOf, currentBrand, telNumber } from './brand.js';
@@ -48,6 +49,7 @@ function journeyRows(b, opts = {}) {
   if (opts.withWhen) rows.unshift(['When', when(b.travel_date, b.travel_time)]);
   if (b.flight_number) rows.push(['Flight', String(b.flight_number).toUpperCase()]);
   rows.push(['Passengers and luggage', [`${b.passengers || 1} passenger${(b.passengers || 1) == 1 ? '' : 's'}`, b.luggage].filter(Boolean).join(' · ')]);
+  if (classLabel(b.vehicle_class)) rows.push(['Vehicle', classLabel(b.vehicle_class)]);
   return rows;
 }
 function returnRows(b) {

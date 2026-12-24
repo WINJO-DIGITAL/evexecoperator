@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { supabase, isConfigured } from "@/lib/supabase";
+import { classLabel } from "@/lib/operator/vehicleClass";
 import { authHeaders } from "@/lib/operator/authHeaders";
 import { useRealtimeDrivers } from "./useRealtimeBookings";
 
@@ -21,6 +22,10 @@ function shapedDriver(row) {
     // "driver" uses the Driver App; "partner" is a trusted outside operator
     // (no app login, customer texts for their jobs go to the office).
     kind: row.kind === "partner" ? "partner" : "driver",
+    // What they drive, for matching jobs (Edit Driver). Null: not entered.
+    vehicleClass: row.vehicle_class ?? null,
+    seats: row.vehicle_seats ?? null,
+    bags: row.vehicle_bags ?? null,
     completedToday: 0,
     rating: row.rating ?? 5.0,
   };
@@ -40,7 +45,20 @@ export function validDriverForm(form) {
   if (!email || !EMAIL_RE.test(email)) throw new Error("A valid email address is required — job details are emailed to it.");
   if (phone && !PHONE_RE.test(phone)) throw new Error("Please enter a valid phone number.");
   if (plate && plate.length > 20) throw new Error("Plate number must be 20 characters or fewer.");
-  return { kind, name, phone, email, vehicle, plate };
+  const fields = { kind, name, phone, email, vehicle, plate };
+  // Only when the form asked for them (the database has the fields).
+  if ("vehicleClass" in form) {
+    const whole = (v, min, max, what) => {
+      if (String(v ?? "").trim() === "") return null;
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${what} must be a whole number from ${min} to ${max}.`);
+      return n;
+    };
+    fields.vehicle_class = classLabel(form.vehicleClass) ? form.vehicleClass : null;
+    fields.vehicle_seats = whole(form.seats, 1, 16, "Passengers");
+    fields.vehicle_bags = whole(form.bags, 0, 30, "Suitcases");
+  }
+  return fields;
 }
 
 export function useDrivers() {

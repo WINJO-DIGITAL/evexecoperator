@@ -10,7 +10,9 @@ import { DEFAULT_PRICING } from "@/lib/prices";
 // - inbox: quote requests, missed calls and website messages, with actions
 //   and the unread count shown on the nav badge;
 // - profile: the signed-in user, their role, the operator business and its
-//   prices (pricing: { airports, extraStop }, see lib/prices.ts).
+//   prices (pricing: { airports, extraStop }, see lib/prices.ts; standard: the
+//   lower-priced class, or null, see lib/operator/vehicleClass.js;
+//   hasVehicleClasses: the database has the vehicle class fields).
 const OperatorContext = createContext(null);
 
 export const OperatorProvider = OperatorContext.Provider;
@@ -21,7 +23,7 @@ const FALLBACK = {
     quoteRequests: [], missedCalls: [], contactMessages: [], count: 0, loading: false,
     setQuoteStatus: async () => false, setMissedCallResolved: async () => false, setContactMessageStatus: async () => false,
   },
-  profile: { tenant: null, user: null, pricing: DEFAULT_PRICING, reload: () => {} },
+  profile: { tenant: null, user: null, pricing: DEFAULT_PRICING, standard: null, hasVehicleClasses: false, reload: () => {} },
 };
 
 export function useOperator() {

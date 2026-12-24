@@ -32,9 +32,14 @@ export function useTenantProfile() {
         .eq("user_id", userId);
     const own = (roles || []).find((r) => r.tenant_id);
     const isSuper = (roles || []).some((r) => r.role === "super_admin");
-    let q = supabase.from("tenants").select("id, name, contact_email, contact_phone, brand, pricing");
-    q = own ? q.eq("id", own.tenant_id) : q.order("created_at", { ascending: true }).limit(1);
-    const { data, error: tErr } = await q.maybeSingle();
+    const read = (columns) => {
+      const q = supabase.from("tenants").select(columns);
+      return (own ? q.eq("id", own.tenant_id) : q.order("created_at", { ascending: true }).limit(1)).maybeSingle();
+    };
+    const columns = "id, name, contact_email, contact_phone, brand, pricing";
+    let { data, error: tErr, status } = await read(`${columns}, standard_pricing`);
+    // 42703 (HTTP 400): the database does not have the Standard fields yet; everything else works as before.
+    if (tErr && (tErr.code === "42703" || status === 400)) ({ data, error: tErr } = await read(columns));
     if (tErr) throw tErr;
     const roleOrder = ["super_admin", "operator_admin", "dispatcher", "driver"];
     const role = roleOrder.find((r) => (roles || []).some((x) => x.role === r)) || null;
@@ -103,6 +108,19 @@ export function useTenantProfile() {
     return data;
   }, [tenant]);
 
+  // Standard's sizes and prices (tenants.standard_pricing) through
+  // update_tenant_standard_pricing: admins only, checked again in the database.
+  const saveStandardPricing = useCallback(async (standard) => {
+    if (!tenant) throw new Error("No business to update.");
+    const { data, error: rpcErr } = await supabase.rpc("update_tenant_standard_pricing", {
+      p_tenant_id: tenant.id,
+      p_pricing: standard,
+    });
+    if (rpcErr) throw new Error(rpcErr.message);
+    setTenant((t) => (t ? { ...t, standard_pricing: data } : t));
+    return data;
+  }, [tenant]);
+
   // Logo and colours (brand.logo_url, brand.colors) through
   // update_tenant_branding: admins only, checked again in the database.
   // Logos go in the business's own folder of the public brand-assets bucket.
@@ -164,5 +182,5 @@ export function useTenantProfile() {
     return data;
   }, [tenant]);
 
-  return { tenant, canEdit, user, loading, error, save, savePricing, uploadLogo, saveBranding, saveLegal, saveLicence, reload: load };
+  return { tenant, canEdit, user, loading, error, save, savePricing, saveStandardPricing, uploadLogo, saveBranding, saveLegal, saveLicence, reload: load };
 }

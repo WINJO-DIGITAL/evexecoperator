@@ -1,5 +1,6 @@
 "use client";
 
+import { classLabel, vehicleLabel } from "@/lib/operator/vehicleClass";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { supabase, isConfigured } from "@/lib/supabase";
 import { useRealtimeBookings } from "./useRealtimeBookings";
@@ -62,7 +63,8 @@ export function shapedBooking(row) {
     returnTime: row.return_time ?? null,
     returnDestination: row.return_destination ?? null,
     returnRoute,
-    vehicleType: row.vehicle_type ?? null,
+    vehicleType: vehicleLabel(row),
+    vehicleClass: row.vehicle_class ?? null,
     contactMethod: row.contact_method ?? null,
     driver: row.drivers?.name ?? "Unassigned",
     driverId: row.driver_id ?? row.assigned_driver_id ?? null,
@@ -459,6 +461,8 @@ export function useBookings({ scope = "operational" } = {}) {
         passengers:     Math.max(1, Number.parseInt(form.passengers, 10) || 1),
         luggage:        String(form.luggage ?? "").trim() || null,
         source:         "operator",
+        // Sent only while Standard is on offer (the form leaves it out otherwise).
+        ...(classLabel(form.vehicleClass) ? { vehicle_class: form.vehicleClass } : {}),
         operator_response:     "accepted",
         operator_responded_at: new Date().toISOString(),
       };
@@ -682,7 +686,7 @@ export function useBookings({ scope = "operational" } = {}) {
       travelDate:     (v) => ({ travel_date: v || null }),
       time:           (v) => ({ travel_time: v || null }),
       price:          (v) => ({ quoted_price: v === "" || v == null ? null : Number(v) }),
-      vehicleType:    (v) => ({ vehicle_type: v?.trim() || null }),
+      vehicleClass:   (v) => ({ vehicle_class: classLabel(v) ? v : null }),
     };
 
     const dbPatch = {};

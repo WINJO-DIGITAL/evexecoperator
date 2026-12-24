@@ -23,6 +23,8 @@ export function onPriceList(b) {
 export function getPrice(b) {
   const p = Number(b.price ?? b.quoted_price);
   if (Number.isFinite(p) && p > 0) return p;
+  // A Standard job with no price must never show the EV Executive list's.
+  if (b.vehicle_class === 'standard') return null;
   const t = PRICES[b.airport];
   return t ? (b.return_journey ? t.return : t.oneWay) : null;
 }

@@ -84,7 +84,9 @@ export async function getCaller(req: Request, admin: SupabaseClient): Promise<Ca
   // lookup errors), fall back to the user's own access: they can read their own role rows
   // and their own business, which is all this check needs.
   let reader: SupabaseClient = admin;
-  let { data: roles, error: rolesErr } = await admin.from("tenant_users").select("tenant_id, role").eq("user_id", user.id);
+  const lookup = await admin.from("tenant_users").select("tenant_id, role").eq("user_id", user.id);
+  const rolesErr = lookup.error;
+  let roles = lookup.data;
   if (rolesErr) {
     const own = userClient(token);
     console.error("Staff lookup with the service key failed; using the signed-in user's own access instead:", rolesErr.message);

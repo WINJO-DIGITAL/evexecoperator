@@ -1,5 +1,6 @@
 "use client";
 
+import { fitNote } from "@/lib/operator/vehicleClass";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
@@ -308,12 +309,17 @@ function bookingFacts(booking) {
   };
 }
 
-function Badges({ facts }) {
+function Badges({ facts, booking, drivers = [] }) {
+  const standard = booking.vehicleClass === "standard";
+  const finished = ["Completed", "Cancelled", "No Show"].includes(booking.status);
+  const note = finished ? null : fitNote(booking, drivers.find((d) => d.id === booking.driverId));
   const { pendingRequest, unpaid, driverUnconfirmed, awaitingConfirm } = facts;
-  if (!pendingRequest && !unpaid && !driverUnconfirmed && !awaitingConfirm) return null;
+  if (!pendingRequest && !unpaid && !driverUnconfirmed && !awaitingConfirm && !standard && !note) return null;
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {pendingRequest && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">New Request</span>}
+      {standard && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">Standard</span>}
+      {note && <span title={note} className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Check Vehicle</span>}
       {unpaid && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">Unpaid</span>}
       {driverUnconfirmed && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Driver Hasn&apos;t Confirmed</span>}
       {awaitingConfirm && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">Awaiting Driver Confirm</span>}
@@ -395,7 +401,7 @@ function BookingCard({ booking, onSelect, drivers = [], onAssign, onRespond, onS
           </div>
 
           <RouteLines from={from} to={to} className="mt-1.5 text-[13px] text-slate-600" />
-          <Badges facts={facts} />
+          <Badges facts={facts} booking={booking} drivers={drivers} />
 
           {/* Driver · call · status */}
           <div className="mt-2.5 flex items-center gap-2">
@@ -527,7 +533,7 @@ function DesktopRow({ booking, selected, onSelect, drivers, onAssign, onStatus, 
           )}
         </div>
         <p className="mt-0.5 font-mono text-[11px] text-slate-400">{booking.id}</p>
-        <Badges facts={facts} />
+        <Badges facts={facts} booking={booking} drivers={drivers} />
       </div>
       <RouteLines from={from} to={to} className="text-[13px] text-slate-600" />
       <div className="min-w-0" onClick={stop} onKeyDown={stop}>

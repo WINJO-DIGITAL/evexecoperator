@@ -20,6 +20,7 @@ import { looksLikeAirport } from "@/lib/bookingUtils";
 import { confirmationHref } from "@/lib/operator/confirmationText";
 import { brandFrom } from "@/lib/brand";
 import { useOperator } from "./OperatorContext";
+import { CLASS_LABELS, fitNote } from "@/lib/operator/vehicleClass";
 import { isReturnLeg } from "@/lib/operator/bookingBuckets";
 
 function Row({ icon: Icon, label, value, muted }) {
@@ -149,11 +150,12 @@ function driverDot(status) {
   return "bg-slate-600";
 }
 
-function DriverPicker({ currentDriverId, drivers, onAssign }) {
+function DriverPicker({ booking, currentDriverId, drivers, onAssign }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const ref = useRef(null);
   const current = drivers.find((d) => d.id === currentDriverId);
+  const currentNote = fitNote(booking, current);
 
   useEffect(() => {
     const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -199,6 +201,7 @@ function DriverPicker({ currentDriverId, drivers, onAssign }) {
         )}
         <ChevronDown className="h-4 w-4 flex-shrink-0 text-[#A07D32]" />
       </button>
+      {currentNote && !pending && <p className="mt-1.5 px-1 text-xs text-amber-800">Check the vehicle: {currentNote}.</p>}
       {open && !pending && (
         <div
           role="listbox"
@@ -228,7 +231,7 @@ function DriverPicker({ currentDriverId, drivers, onAssign }) {
               }`}
             >
               <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${driverDot(d.status)}`} />
-              <span className="flex-1 text-left">{d.name}{d.kind === "partner" && <span className="ml-1 rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">Partner</span>}</span>
+              <span className="flex-1 text-left">{d.name}{d.kind === "partner" && <span className="ml-1 rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">Partner</span>}{fitNote(booking, d) && <span className="mt-0.5 block text-xs text-amber-800">{fitNote(booking, d)}</span>}</span>
               <span className="text-xs text-slate-600">{d.vehicle || d.status}</span>
               {d.id === currentDriverId && <Check className="h-3.5 w-3.5 flex-shrink-0" />}
             </button>
@@ -349,6 +352,8 @@ function EditField({ label, icon: Icon, children }) {
 // Edit an existing booking's core details (passengers, bags, time, addresses…).
 // Seeds from the booking, saves only what changed.
 function BookingEditForm({ booking, onSave, onCancel, onUpdatePaymentStatus, onUpdatePaymentMethod }) {
+  const { standard } = useOperator().profile;
+  const showClass = Boolean(standard?.enabled || booking.vehicleClass);
   const initial = useMemo(
     () => ({
       customer: booking.customer ?? "",
@@ -356,6 +361,7 @@ function BookingEditForm({ booking, onSave, onCancel, onUpdatePaymentStatus, onU
       email: booking.email && booking.email !== "—" ? booking.email : "",
       passengers: booking.passengers != null ? String(booking.passengers) : "",
       luggage: booking.luggage ?? "",
+      vehicleClass: booking.vehicleClass ?? "",
       travelDate: booking.travelDate ?? "",
       time: booking.time && booking.time !== "—" ? booking.time : "",
       pickupLocation: booking.pickupLocation ?? "",
@@ -429,6 +435,18 @@ function BookingEditForm({ booking, onSave, onCancel, onUpdatePaymentStatus, onU
           <input className={editInputCls} value={form.luggage} onChange={set("luggage")} placeholder="e.g. 2" />
         </EditField>
       </div>
+
+      {showClass && (
+        <EditField label="Vehicle" icon={Car}>
+          <select className={editInputCls} value={form.vehicleClass} onChange={set("vehicleClass")}>
+            {!booking.vehicleClass && <option value="">Not set</option>}
+            {Object.entries(CLASS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          {form.vehicleClass !== initial.vehicleClass && (
+            <span className="mt-1.5 block text-xs text-amber-800">The price below does not change by itself. Check it, and agree any change with the customer.</span>
+          )}
+        </EditField>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <EditField label="Pickup Date" icon={Calendar}>
@@ -1102,6 +1120,7 @@ export default function BookingDetailDrawer({
             <div>
               <p className="mb-3 text-xs text-amber-600">Driver</p>
               <DriverPicker
+                booking={booking}
                 currentDriverId={booking.driverId}
                 drivers={drivers}
                 onAssign={(dId) => onAssignDriver?.(booking.id, dId)}
