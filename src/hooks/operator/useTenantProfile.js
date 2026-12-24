@@ -37,9 +37,9 @@ export function useTenantProfile() {
       return (own ? q.eq("id", own.tenant_id) : q.order("created_at", { ascending: true }).limit(1)).maybeSingle();
     };
     const columns = "id, name, contact_email, contact_phone, brand, pricing";
-    let { data, error: tErr } = await read(`${columns}, standard_pricing`);
-    // 42703: the database does not have the Standard fields yet; everything else works as before.
-    if (tErr?.code === "42703") ({ data, error: tErr } = await read(columns));
+    let { data, error: tErr, status } = await read(`${columns}, standard_pricing`);
+    // 42703 (HTTP 400): the database does not have the Standard fields yet; everything else works as before.
+    if (tErr && (tErr.code === "42703" || status === 400)) ({ data, error: tErr } = await read(columns));
     if (tErr) throw tErr;
     const roleOrder = ["super_admin", "operator_admin", "dispatcher", "driver"];
     const role = roleOrder.find((r) => (roles || []).some((x) => x.role === r)) || null;
