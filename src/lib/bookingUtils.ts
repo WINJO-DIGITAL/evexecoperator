@@ -117,6 +117,7 @@ export function quoteToBookingForm(quote: DbQuoteRequest): Record<string, string
     notes: p.notes ?? "",
     passengers: String(Math.max(1, Number(quote.passengers) || 1)),
     luggage: luggageFromQuote(quote.luggage),
+    ...(quote.vehicle_class ? { vehicleClass: quote.vehicle_class } : {}),
   };
   // Only tick the return when it really is the reverse trip: the form books the
   // return leg as drop-off → pickup, so a different return route (another

@@ -1,5 +1,6 @@
 "use client";
 
+import { vehicleLabel } from "@/lib/operator/vehicleClass";
 import { useState, type ReactNode } from "react";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { Clock, MapPin, Phone, ChevronDown, ChevronUp, MessageSquare, Star, AlertCircle, Bell, AlertTriangle, Trash2, Users, Briefcase, RotateCcw, Pencil, X, ShieldCheck, Camera } from "lucide-react";
@@ -166,7 +167,7 @@ export default function BookingCard({ booking, drivers, notification, unavailabl
           <div className="space-y-2 pt-1 border-t border-slate-100 slide-up">
             {booking.travel_date && <DetailRow label="Date" value={displayDate(booking.travel_date) ?? booking.travel_date} />}
             {booking.journey_type && <DetailRow label="Journey" value={booking.journey_type.replace(/_/g, " ")} />}
-            {booking.vehicle_type && <DetailRow label="Vehicle" value={booking.vehicle_type} />}
+            {vehicleLabel(booking) && <DetailRow label="Vehicle" value={vehicleLabel(booking) as string} />}
             {booking.customer_phone && <div className="flex items-center gap-1.5"><Phone size={11} className="text-[#A07D32] shrink-0" /><span className="text-xs text-slate-500">{booking.customer_phone}</span></div>}
             {booking.customer_email && <DetailRow label="Email" value={booking.customer_email} />}
             {(booking.notes || booking.operator_note) && <div className="flex items-start gap-1.5"><MessageSquare size={11} className="text-[#A07D32] shrink-0 mt-0.5" /><span className="text-xs text-slate-500 italic">{booking.notes || booking.operator_note}</span></div>}

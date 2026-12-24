@@ -186,6 +186,7 @@ export function useBookingDrawer(api, drivers) {
       date:     "",
       time:     "",
       driver:   "",
+      ...(booking.vehicleClass ? { vehicleClass: booking.vehicleClass } : {}),
       price:    rawPrice,
       notes:    "",
     }, { eyebrow: "Return Journey", heading: "Create Return" });

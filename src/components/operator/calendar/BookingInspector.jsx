@@ -1,5 +1,6 @@
 "use client";
 
+import { fitNote } from "@/lib/operator/vehicleClass";
 import { ArrowLeftRight, ArrowUpRight, CornerDownRight, Phone, Plane, X } from "lucide-react";
 import { fmtDate } from "@/lib/dates";
 import { formatGap, longDay } from "@/lib/operator/calendarModel";
@@ -124,7 +125,7 @@ export default function BookingInspector({ b, lookup, drivers = [], unavailable 
               <option value="">Not Assigned</option>
               {drivers.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.name}{d.kind === "partner" ? " (partner)" : ""}{unavailable.has(d.id) ? " — unavailable this day" : ""}
+                  {d.name}{d.kind === "partner" ? " (partner)" : ""}{unavailable.has(d.id) ? " — unavailable this day" : ""}{fitNote(b, d) ? ` — ${fitNote(b, d)}` : ""}
                 </option>
               ))}
             </select>

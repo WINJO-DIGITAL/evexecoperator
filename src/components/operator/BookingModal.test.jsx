@@ -118,3 +118,44 @@ describe("BookingModal — opening and closing", () => {
     expect(m.price().value).toBe("95");
   });
 });
+
+describe("vehicle choice", () => {
+  const standard = { enabled: true, car: { passengers: 4, bags: 3 }, large: null, airports: [{ name: "Manchester Airport", oneWay: 61, ret: 111, largeOneWay: null, largeRet: null }] };
+  const start = { customer: "Sam", phone: "07700900123", pickup: "1 High St", dropoff: "Manchester Airport", date: "2099-01-01", time: "09:00" };
+  afterEach(() => { delete profile.standard; });
+  const price = () => screen.getByPlaceholderText("0").value;
+
+  it("is not asked, or sent, unless Standard is on offer", () => {
+    profile.standard = { ...standard, enabled: false };
+    const onSubmit = vi.fn();
+    render(<BookingModal open onClose={() => {}} onSubmit={onSubmit} initialValues={start} />);
+    expect(screen.queryByRole("radiogroup", { name: "Vehicle" })).toBeNull();
+    fireEvent.submit(document.querySelector("form"));
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("vehicleClass");
+  });
+
+  it("follows the vehicle's own price, and asks for one when there is none", () => {
+    profile.standard = standard;
+    const onSubmit = vi.fn();
+    render(<BookingModal open onClose={() => {}} onSubmit={onSubmit} initialValues={start} />);
+    expect(price()).toBe("90");
+    fireEvent.click(screen.getByRole("radio", { name: "Standard" }));
+    expect(price()).toBe("61");
+    fireEvent.submit(document.querySelector("form"));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ vehicleClass: "standard", price: 61 });
+  });
+
+  it("clears the suggestion for a party Standard cannot take, and says so", () => {
+    profile.standard = standard;
+    render(<BookingModal open onClose={() => {}} initialValues={{ ...start, passengers: "6", vehicleClass: "standard" }} />);
+    expect(price()).toBe("");
+    expect(screen.getByText(/No Standard price is set/)).toBeTruthy();
+  });
+
+  it("never changes a typed price", () => {
+    profile.standard = standard;
+    render(<BookingModal open onClose={() => {}} initialValues={{ ...start, price: "75" }} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Standard" }));
+    expect(price()).toBe("75");
+  });
+});
