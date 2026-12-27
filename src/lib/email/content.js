@@ -365,6 +365,8 @@ function staffDuplicatePayment(b, { amount, stripeId } = {}) {
 const DRIVER_APP = () => (process.env.DRIVER_APP_URL || 'https://evexecdriverapp.vercel.app').replace(/\/$/, '');
 const jobUrl = (b, q = '') => `${DRIVER_APP()}/jobs/${encodeURIComponent(b.id)}${q}`;
 
+// driver_pay is set only on a job the driver took from the marketplace: they see
+// their own pay, and the customer's price only when there is cash to collect.
 function fareText(b) {
   if (isReturnLeg(b)) return 'Included with the outbound booking. Nothing to collect.';
   const s = String(b.payment_status || '').toLowerCase(), m = String(b.payment_method || '').toLowerCase();
@@ -372,7 +374,7 @@ function fareText(b) {
   if (s === 'paid') return 'Paid in advance. Nothing to collect.';
   if (m === 'cash') return price ? `Collect ${price} in cash.` : 'Collect cash. Amount to be confirmed by the office.';
   if (s === 'invoiced' || m === 'bank transfer' || m === 'bank_transfer' || m === 'payment link' || m === 'card') return 'Paid to the office. Do not collect.';
-  return `Not paid yet. Check with the office before the job${price ? ` (${price})` : ''}.`;
+  return `Not paid yet. Check with the office before the job${price && !b.driver_pay ? ` (${price})` : ''}.`;
 }
 function driverJobRows(b) {
   return [
@@ -380,7 +382,7 @@ function driverJobRows(b) {
     ['Pickup', place(from(b))], ...getStops(b).map((s, i) => [`Stop ${i + 1}`, place(s)]), ['Drop-off', place(to(b))],
     ['Flight', b.flight_number ? String(b.flight_number).toUpperCase() : null],
     ['Passengers and luggage', [`${b.passengers || 1} passenger${(b.passengers || 1) == 1 ? '' : 's'}`, b.luggage].filter(Boolean).join(' · ')],
-    ['Fare', fareText(b)], ['Reference', b.ref],
+    ['Your pay', b.driver_pay ? money(b.driver_pay) : null], [b.driver_pay ? 'Payment' : 'Fare', fareText(b)], ['Reference', b.ref],
   ];
 }
 

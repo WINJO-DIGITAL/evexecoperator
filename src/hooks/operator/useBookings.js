@@ -4,6 +4,7 @@ import { classLabel, vehicleLabel } from "@/lib/operator/vehicleClass";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { supabase, isConfigured } from "@/lib/supabase";
 import { useRealtimeBookings } from "./useRealtimeBookings";
+import { useJobOffers } from "./useJobOffers";
 import {
   validateBookingPayload,
   validateStatusTransition,
@@ -571,7 +572,7 @@ export function useBookings({ scope = "operational" } = {}) {
       const update = { driver_id: driverId || null, assigned_driver_id: driverId || null };
       if (newStatus) update.status = newStatus;
 
-      const { error: err } = await supabase
+      const { data: updated, error: err } = await supabase
         .from("bookings")
         .update(update)
         .eq("ref", id)
@@ -758,5 +759,8 @@ export function useBookings({ scope = "operational" } = {}) {
     }
   }, []);
 
-  return { bookings, totalCount, hasEarlier: !all && hasEarlier, loading, loadingMore, loadMore, loadEarlier, error, createBooking, updateStatus, assignDriver, respondToBooking, updateNotes, togglePriority, updatePaymentStatus, updatePaymentMethod, updateBooking, deleteBooking, refetch: fetchBookings };
+  // Each booking on offer to drivers, or taken by one, carries its `offer`.
+  const marketplace = useJobOffers(bookings);
+
+  return { ...marketplace, totalCount, hasEarlier: !all && hasEarlier, loading, loadingMore, loadMore, loadEarlier, error, createBooking, updateStatus, assignDriver, respondToBooking, updateNotes, togglePriority, updatePaymentStatus, updatePaymentMethod, updateBooking, deleteBooking, refetch: fetchBookings };
 }

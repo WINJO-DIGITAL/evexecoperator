@@ -26,6 +26,7 @@ import { useBookings, ukDateDaysAgo, OPERATIONAL_DAYS_BACK } from "@/hooks/opera
 import { useDrivers } from "@/hooks/operator/useDrivers";
 import { bookingStatusColor } from "@/lib/operator/statusColor";
 import { LIST_VIEWS, isReturnLeg } from "@/lib/operator/bookingBuckets";
+import { inMarketplace } from "@/lib/operator/marketplace";
 import { fmtDate, fmtDayDate, ukDateOf } from "@/lib/dates";
 
 // A return leg has no price of its own: the whole fare is on its outbound booking.
@@ -311,13 +312,15 @@ function bookingFacts(booking) {
 
 function Badges({ facts, booking, drivers = [] }) {
   const standard = booking.vehicleClass === "standard";
+  const offered = inMarketplace(booking);
   const finished = ["Completed", "Cancelled", "No Show"].includes(booking.status);
   const note = finished ? null : fitNote(booking, drivers.find((d) => d.id === booking.driverId));
   const { pendingRequest, unpaid, driverUnconfirmed, awaitingConfirm } = facts;
-  if (!pendingRequest && !unpaid && !driverUnconfirmed && !awaitingConfirm && !standard && !note) return null;
+  if (!pendingRequest && !unpaid && !driverUnconfirmed && !awaitingConfirm && !standard && !note && !offered) return null;
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {pendingRequest && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">New Request</span>}
+      {offered && <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-semibold text-teal-800">In Marketplace</span>}
       {standard && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">Standard</span>}
       {note && <span title={note} className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Check Vehicle</span>}
       {unpaid && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">Unpaid</span>}

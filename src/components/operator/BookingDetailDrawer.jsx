@@ -14,6 +14,7 @@ import {
 import { bookingStatusColor } from "@/lib/operator/statusColor";
 import { reverseTarget, reverseLabel } from "@/lib/operator/statusFlow";
 import ETACountdown from "./ETACountdown";
+import MarketplacePanel from "./MarketplacePanel";
 import FlightVerificationCard from "@/components/FlightVerificationCard";
 import { fmtTime, fmtDateTime, fmtDayDate } from "@/lib/dates";
 import { looksLikeAirport } from "@/lib/bookingUtils";
@@ -636,6 +637,9 @@ export default function BookingDetailDrawer({
   onRespond,
   onUpdateStatus,
   onAssignDriver,
+  marketplaceReady = false,
+  onOffer,
+  onWithdraw,
   onUpdateNotes,
   onTogglePriority,
   onUpdatePaymentStatus,
@@ -1125,6 +1129,14 @@ export default function BookingDetailDrawer({
                 drivers={drivers}
                 onAssign={(dId) => onAssignDriver?.(booking.id, dId)}
               />
+              {marketplaceReady && (
+                <MarketplacePanel
+                  key={booking.id}
+                  booking={booking}
+                  onOffer={(pay, note) => onOffer(booking, pay, note)}
+                  onWithdraw={() => onWithdraw(booking)}
+                />
+              )}
             </div>
 
             {/* Notes */}
