@@ -1,12 +1,30 @@
 // Marketplace display rules shared by every screen that lists bookings.
-import { DONE_STATUSES, ON_ROAD_STATUSES, awaitingReply } from "./bookingBuckets";
+import { DONE_STATUSES, ON_ROAD_STATUSES, awaitingReply, isReturnLeg } from "./bookingBuckets";
 
 /** On offer to drivers, nobody has taken it yet. */
 export const inMarketplace = (b) => b.offer?.status === "open" && !b.driverId;
 
-/** Whether the office can send this job to the marketplace (the database checks again). */
-export const canOffer = (b) =>
-  !b.driverId && !awaitingReply(b) && !DONE_STATUSES.includes(b.status) && !ON_ROAD_STATUSES.includes(b.status);
+/** Finished or under way: who does the job is settled, so there is nothing to send out. */
+export const pastOffering = (b) => DONE_STATUSES.includes(b.status) || ON_ROAD_STATUSES.includes(b.status);
+
+/** Why a job without a driver can't go to the marketplace yet, or null when it can (the database checks again). */
+export function offerBlock(b, now = Date.now()) {
+  if (awaitingReply(b)) return "Accept this booking for the customer first.";
+  if (!b.pickupTime) return "Add the pickup date and time first.";
+  if (new Date(b.pickupTime).getTime() <= now) return "The pickup time has passed.";
+  return null;
+}
+
+/** What the customer pays, beside the driver's pay being typed. Null when there is no price to compare. */
+export function fareHint(b, pay) {
+  if (isReturnLeg(b)) return "The customer's price is on the outbound booking.";
+  if (!b.priceValue) return null;
+  const price = `Customer pays ${payText(b.priceValue)}`;
+  if (b.returnJourney) return `${price} for both ways.`;
+  if (pay == null) return `${price}.`;
+  const left = Math.round((b.priceValue - pay) * 100) / 100;
+  return left < 0 ? `${price}. That's ${payText(-left)} less than the driver's pay.` : `${price}. You keep ${payText(left)}.`;
+}
 
 /** Short driver text for cards and rows. */
 export const driverText = (b) => (b.driverId ? b.driver : inMarketplace(b) ? "In Marketplace" : "No driver");

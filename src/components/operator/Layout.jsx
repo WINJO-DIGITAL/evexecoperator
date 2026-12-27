@@ -216,7 +216,7 @@ export default function Layout({ children, onSignOut }) {
     [searchTerm, router]
   );
   // All bookings, so New Booking can suggest any past customer.
-  const { createBooking, bookings } = useBookings({ scope: "all" });
+  const { createBooking, offerCreated, marketplaceReady, bookings } = useBookings({ scope: "all" });
   const customers = useMemo(() => customersFromBookings(bookings), [bookings]);
   const toast = useOperatorToast();
 
@@ -240,17 +240,26 @@ export default function Layout({ children, onSignOut }) {
     router.push(`/operator/bookings?q=${encodeURIComponent(b.ref)}`);
   }, [router, dismissNewBooking]);
 
-  const handleCreateBooking = useCallback(async (form) => {
+  const handleCreateBooking = useCallback(async ({ offer, ...form }) => {
     const result = await createBooking(form);
     await newBooking.opts?.onCreated?.(result);
-    toast({
-      message: result.returnRef
-        ? `Booking ${result.ref} + return ${result.returnRef} created`
-        : `Booking ${result.ref} created successfully`,
-      type: "success",
-    });
+    const created = result.returnRef
+      ? `Booking ${result.ref} + return ${result.returnRef} created`
+      : `Booking ${result.ref} created`;
+    if (offer) {
+      // The booking exists either way, so a refusal here must not look like a
+      // failed booking (a second try would make a duplicate).
+      const { drivers, problem } = await offerCreated(result, offer);
+      toast(problem
+        ? { message: `${created}. ${problem} Open the booking to send it.`, type: "error", duration: 12000 }
+        : drivers > 0
+          ? { message: `${created} and sent to the marketplace. Suits ${drivers} driver${drivers === 1 ? "" : "s"}.`, type: "success" }
+          : { message: `${created} and in the marketplace, but no driver with the app has a suitable vehicle. Assign someone yourself, or check vehicle details in Drivers.`, type: "error", duration: 12000 });
+    } else {
+      toast({ message: `${created} successfully`, type: "success" });
+    }
     return result;
-  }, [createBooking, toast, newBooking.opts]);
+  }, [createBooking, offerCreated, toast, newBooking.opts]);
 
   const inboxCount = useMemo(() => {
     const newQuotes = quotes.quoteRequests.filter((q) => !q.status || q.status === "new").length;
@@ -411,6 +420,7 @@ export default function Layout({ children, onSignOut }) {
         onClose={() => setNewBooking((n) => ({ ...n, open: false }))}
         onSubmit={handleCreateBooking}
         customers={customers}
+        marketplaceReady={marketplaceReady}
         initialValues={newBooking.initialValues}
         eyebrow={newBooking.opts?.eyebrow}
         heading={newBooking.opts?.heading}

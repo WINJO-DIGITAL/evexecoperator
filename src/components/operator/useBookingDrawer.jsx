@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import BookingDetailDrawer from "@/components/operator/BookingDetailDrawer";
+import { AssignSheet } from "@/components/operator/DriverChoice";
 import { useOperatorToast } from "@/components/operator/Toast";
 import { useOperator } from "@/components/operator/OperatorContext";
 import { supabase } from "@/lib/supabase";
@@ -34,6 +35,7 @@ export function useBookingDrawer(api, drivers) {
   const toast = useOperatorToast();
   const { openNewBooking } = useOperator();
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [assigning, setAssigning] = useState(null);
 
   const handleStatusUpdate = useCallback(async (id, status, opts) => {
     try {
@@ -78,22 +80,17 @@ export function useBookingDrawer(api, drivers) {
     setSelectedBooking(null);
   }, [deleteBooking, toast]);
 
+  // These three throw on failure, so the driver switch can show why, where it happened.
   const handleAssignDriver = useCallback(async (id, driverId) => {
     const driver = drivers.find((d) => d.id === driverId);
-    try {
-      await assignDriver(id, driverId, driver?.name ?? null);
-      toast({ message: driver ? `Assigned to ${driver.name}` : "Driver unassigned", type: "success" });
-      setSelectedBooking((prev) => {
-        if (prev?.id !== id) return prev;
-        return { ...prev, driverId, driver: driver?.name ?? "Unassigned" };
-      });
-    } catch (err) {
-      // Long enough to read which job clashes.
-      toast({ message: err?.message ?? "Failed to assign driver", type: "error", duration: 9000 });
-    }
+    await assignDriver(id, driverId, driver?.name ?? null);
+    toast({ message: driver ? `Assigned to ${driver.name}` : "Driver taken off the job", type: "success" });
+    setSelectedBooking((prev) => {
+      if (prev?.id !== id) return prev;
+      return { ...prev, driverId, driver: driver?.name ?? "Unassigned" };
+    });
   }, [assignDriver, drivers, toast]);
 
-  // Both throw on failure, so the marketplace panel can show why.
   const handleOffer = useCallback(async (booking, pay, note) => {
     const count = await offerJob(booking.dbId, pay, note);
     toast(count > 0
@@ -218,8 +215,22 @@ export function useBookingDrawer(api, drivers) {
     return transfers.find((t) => t.id === selectedBooking.id) ?? selectedBooking;
   }, [selectedBooking, transfers]);
 
-  const element = liveSelectedBooking ? (
-    <BookingDetailDrawer
+  const liveAssigning = assigning && (transfers.find((t) => t.id === assigning.id) ?? assigning);
+
+  const element = (<>
+    {liveAssigning && (
+      <AssignSheet
+        key={liveAssigning.id}
+        booking={liveAssigning}
+        drivers={drivers}
+        marketplaceReady={marketplaceReady}
+        onAssign={(driverId) => handleAssignDriver(liveAssigning.id, driverId)}
+        onOffer={(pay, note) => handleOffer(liveAssigning, pay, note)}
+        onWithdraw={() => handleWithdraw(liveAssigning)}
+        onClose={() => setAssigning(null)}
+      />
+    )}
+    {liveSelectedBooking && <BookingDetailDrawer
       booking={liveSelectedBooking}
       drivers={drivers}
       onClose={() => setSelectedBooking(null)}
@@ -237,16 +248,16 @@ export function useBookingDrawer(api, drivers) {
       onUpdateBooking={handleUpdateBooking}
       onCreateReturn={handleCreateReturn}
       onDelete={handleDeleteBooking}
-    />
-  ) : null;
+    />}
+  </>);
 
   return {
     open: setSelectedBooking,
     selectedId: selectedBooking?.id ?? null,
     close: () => setSelectedBooking(null),
     element,
-    // Row-level actions the lists use directly (inline driver pick, accept).
-    assign: handleAssignDriver,
+    // Row-level actions the lists use directly (who does the job, accept).
+    openAssign: setAssigning,
     respond: handleRespond,
     setStatus: handleStatusUpdate,
   };

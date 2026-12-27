@@ -2,6 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X, Plane, MapPin, Clock, User, Car, PoundSterling, ChevronDown, ArrowLeftRight, Search } from "lucide-react";
+import { ModeSwitch } from "./DriverChoice";
+import { NoteField, PAY_NEEDED, PayField } from "./MarketplacePanel";
+import { fareHint, parsePay } from "@/lib/operator/marketplace";
 import { useDrivers } from "@/hooks/operator/useDrivers";
 import { fixedTripPrice } from "@/lib/prices";
 import { useOperator } from "./OperatorContext";
@@ -154,10 +157,11 @@ function Field({ label, icon: Icon, error, children }) {
   );
 }
 
-function Select({ value, onChange, options, placeholder }) {
+function Select({ label, value, onChange, options, placeholder }) {
   return (
     <div className="relative">
       <select
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#0F1B33] outline-none focus:border-amber-400/40 transition"
@@ -212,14 +216,19 @@ const empty = {
   returnTime: "",
   returnFlight: "",
   vehicleClass: "executive",
+  // "driver" or "marketplace": the marketplace fields are used only for the second.
+  allocate: "driver",
   driver: "",
+  driverPay: "",
+  returnDriverPay: "",
+  offerNote: "",
   price: "",
   notes: "",
 };
 
 // `eyebrow` / `heading` label the form for where it was opened from (a return
 // journey, a converted quote); a plain new booking uses the defaults.
-export default function BookingModal({ open, onClose, onSubmit, initialValues, customers = [], eyebrow, heading }) {
+export default function BookingModal({ open, onClose, onSubmit, initialValues, customers = [], eyebrow, heading, marketplaceReady = false }) {
   const { pricing, standard: standardPrices } = useOperator().profile;
   // The vehicle is asked only while Standard is on offer (Settings → Prices).
   const standard = standardPrices?.enabled ? standardPrices : null;
@@ -357,6 +366,8 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
     }
   }
 
+  const toMarketplace = marketplaceReady && form.allocate === "marketplace";
+
   function validate() {
     const e = {};
     if (!form.customer.trim()) e.customer = "Customer name is required";
@@ -369,6 +380,10 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
     if (form.returnJourney) {
       if (!form.returnDate) e.returnDate = "Return date is required";
       if (!form.returnTime) e.returnTime = "Return time is required";
+    }
+    if (toMarketplace) {
+      if (parsePay(form.driverPay) == null) e.driverPay = PAY_NEEDED;
+      if (form.returnJourney && form.returnDriverPay.trim() && parsePay(form.returnDriverPay) == null) e.returnDriverPay = PAY_NEEDED;
     }
     return e;
   }
@@ -384,8 +399,17 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
     setSubmitError(null);
     try {
       const numPrice = form.price ? Number(form.price) || null : null;
-      const { vehicleClass, ...details } = form;
-      await onSubmit?.({ ...details, ...(standard ? { vehicleClass } : {}), price: numPrice });
+      const { vehicleClass, driverPay, returnDriverPay, offerNote, ...details } = form;
+      delete details.allocate;
+      await onSubmit?.({
+        ...details,
+        ...(standard ? { vehicleClass } : {}),
+        price: numPrice,
+        ...(toMarketplace ? {
+          driver: "",
+          offer: { pay: parsePay(driverPay), note: offerNote.trim(), returnPay: form.returnJourney ? parsePay(returnDriverPay) : null },
+        } : {}),
+      });
       setSubmitted(true);
       closeTimerRef.current = setTimeout(onClose, 1200);
     } catch (err) {
@@ -601,12 +625,8 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
               </div>
             )}
 
-            {/* Driver + Price */}
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Assign Driver" icon={Car}>
-                <Select value={form.driver} onChange={set("driver")} options={vehicles} placeholder="Leave unassigned" />
-                {driverNote && <p className="mt-1.5 text-xs text-amber-800">Check the vehicle: {driverNote}.</p>}
-              </Field>
+            {/* Price, then who does the job */}
+            <div className="grid gap-4">
               <Field label={form.returnJourney ? "Fixed Price (return, both ways)" : "Fixed Price"} icon={PoundSterling}>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-500">£</span>
@@ -621,6 +641,37 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
                   />
                 </div>
               </Field>
+
+              <div>
+                <p className="mb-2 flex items-center gap-2 text-xs text-slate-500"><Car className="h-3.5 w-3.5" />Driver</p>
+                {marketplaceReady && <div className="mb-3"><ModeSwitch mode={form.allocate} onChange={set("allocate")} /></div>}
+                {toMarketplace ? (
+                  <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <PayField
+                      label={form.returnJourney ? "Driver's Pay, Outbound (£)" : "Driver's Pay (£)"}
+                      value={form.driverPay}
+                      onChange={set("driverPay")}
+                      hint={fareHint({ priceValue: Number(form.price) || null, returnJourney: form.returnJourney }, parsePay(form.driverPay))}
+                      error={errors.driverPay}
+                    />
+                    {form.returnJourney && (
+                      <PayField
+                        label="Driver's Pay, Return (£, optional)"
+                        value={form.returnDriverPay}
+                        onChange={set("returnDriverPay")}
+                        hint="The return is sent as its own job. Leave this empty to sort it out later."
+                        error={errors.returnDriverPay}
+                      />
+                    )}
+                    <NoteField value={form.offerNote} onChange={set("offerNote")} />
+                  </div>
+                ) : (
+                  <>
+                    <Select label="Driver" value={form.driver} onChange={set("driver")} options={vehicles} placeholder="Leave unassigned" />
+                    {driverNote && <p className="mt-1.5 text-xs text-amber-800">Check the vehicle: {driverNote}.</p>}
+                  </>
+                )}
+              </div>
             </div>
 
             {/* Notes */}
@@ -653,7 +704,7 @@ export default function BookingModal({ open, onClose, onSubmit, initialValues, c
                 disabled={submitting}
                 className="flex-1 rounded-2xl bg-amber-500 px-6 py-3 text-sm font-semibold text-black transition hover:bg-amber-400 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {submitting ? "Creating…" : `Create Booking${form.price ? ` — £${form.price}` : ""}`}
+                {submitting ? "Creating…" : `${toMarketplace ? "Create and Send to Drivers" : "Create Booking"}${form.price ? ` — £${form.price}` : ""}`}
               </button>
             </div>
           </form>

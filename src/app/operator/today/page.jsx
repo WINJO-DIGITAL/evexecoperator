@@ -34,9 +34,12 @@ function Tile({ label, sub, value, alert, href }) {
 
 function BookingRow({ b, onOpen, aside, action }) {
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => onOpen(b)}
-      className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5"
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(b); } }}
+      className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5"
     >
       <div className="w-14 flex-shrink-0 text-center">
         <p className="text-sm font-semibold text-[#0F1B33]">{b.time}</p>
@@ -52,7 +55,7 @@ function BookingRow({ b, onOpen, aside, action }) {
       </div>
       <div className="hidden flex-shrink-0 flex-col items-end gap-1 sm:flex">{aside}{action}</div>
       <ChevronRight className="hidden h-4 w-4 flex-shrink-0 text-[#A07D32] sm:block" />
-    </button>
+    </div>
   );
 }
 
@@ -153,7 +156,9 @@ export default function TodayPage() {
                       b={b}
                       onOpen={drawer.open}
                       aside={<span className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${k.cls}`}><k.icon className="h-3 w-3" />{k.label}</span>}
-                      action={isPartnerOpenJob(b, drivers) ? <PartnerCompleteButton compact onComplete={() => drawer.setStatus(b.id, "Completed", { partnerJob: true })} /> : null}
+                      action={kind === "driver"
+                        ? <button type="button" onClick={(e) => { e.stopPropagation(); drawer.openAssign(b); }} className="min-h-[32px] rounded-lg bg-amber-500 px-3 text-xs font-semibold text-[#0F1B33] transition hover:bg-amber-400">Assign</button>
+                        : isPartnerOpenJob(b, drivers) ? <PartnerCompleteButton compact onComplete={() => drawer.setStatus(b.id, "Completed", { partnerJob: true })} /> : null}
                     />
                   );
                 })}

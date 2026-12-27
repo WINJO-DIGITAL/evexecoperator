@@ -159,3 +159,51 @@ describe("vehicle choice", () => {
     expect(price()).toBe("75");
   });
 });
+
+describe("BookingModal — who does the job", () => {
+  const label = (text, value) => fireEvent.change(screen.getByLabelText(text), { target: { value } });
+  const start = (props) => {
+    const onSubmit = vi.fn(async () => {});
+    const m = setup({ onSubmit, marketplaceReady: true, initialValues: { customer: "Sample", phone: "07700900123", pickup: "Blackpool", dropoff: "Manchester Airport", date: "2027-01-10", time: "10:00" }, ...props });
+    return { ...m, onSubmit };
+  };
+
+  it("sends a new booking straight to the marketplace", async () => {
+    const { onSubmit } = start();
+    fireEvent.click(screen.getByRole("radio", { name: "Send to Marketplace" }));
+    fireEvent.click(screen.getByRole("button", { name: /Create and Send to Drivers/ }));
+    screen.getByText(/Enter what the driver will be paid/);
+    expect(onSubmit).not.toHaveBeenCalled();
+    label("Driver's Pay (£)", "55");
+    screen.getByText("Customer pays £90. You keep £35.");
+    label("Note for Drivers (optional)", "Child seat");
+    fireEvent.click(screen.getByRole("button", { name: /Create and Send to Drivers/ }));
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent.offer).toEqual({ pay: 55, note: "Child seat", returnPay: null });
+    expect(sent.driver).toBe("");
+    for (const key of ["allocate", "driverPay", "returnDriverPay", "offerNote"]) expect(sent).not.toHaveProperty(key);
+  });
+
+  it("a return has its own pay, which can be left for later", async () => {
+    const { onSubmit } = start({ initialValues: { customer: "Sample", phone: "07700900123", pickup: "Blackpool", dropoff: "Manchester Airport", date: "2027-01-10", time: "10:00", returnJourney: true, returnDate: "2027-01-17", returnTime: "12:00" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Send to Marketplace" }));
+    label("Driver's Pay, Outbound (£)", "55");
+    label("Driver's Pay, Return (£, optional)", "x");
+    fireEvent.click(screen.getByRole("button", { name: /Create and Send/ }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    label("Driver's Pay, Return (£, optional)", "60");
+    fireEvent.click(screen.getByRole("button", { name: /Create and Send/ }));
+    await vi.waitFor(() => expect(onSubmit.mock.calls[0][0].offer).toEqual({ pay: 55, note: "", returnPay: 60 }));
+  });
+
+  it("choosing a driver, or no marketplace, sends no offer", async () => {
+    const { onSubmit } = start();
+    fireEvent.click(screen.getByRole("button", { name: /Create Booking/ }));
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("offer");
+    cleanup();
+    start({ marketplaceReady: false });
+    expect(screen.queryByRole("radio", { name: "Send to Marketplace" })).toBeNull();
+  });
+});
