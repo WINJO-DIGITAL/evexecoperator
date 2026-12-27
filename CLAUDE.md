@@ -226,3 +226,7 @@ The office can put a job out to all its drivers instead of picking one; the firs
 - **Known gap, not changed:** `prevent_driver_double_booking` skips bookings with no `pickup_time`, which is every website booking, so assigning by hand can still double-book a driver. The marketplace has its own check (3 hours).
 - **Operator app:** `MarketplacePanel.jsx` (booking drawer, under the driver picker), `useJobOffers` (adds `offer` to each booking; stays hidden if the database part is missing), `lib/operator/marketplace.js` ("In Marketplace" tags on Today, List, Board and Calendar).
 - **Bug fixed the same day:** `assignDriver` failed with "updated is not defined" after saving (since 13/11/2026), so the screen showed an error and the old driver although the driver had been assigned.
+
+## Update — 2026-12-27: confirmation texts name the return journey
+
+User report: a return booking's text gave only the outbound date. Three texts did this (emails were already right): the one the database writes for an office-made booking (`enqueue_operator_customer_notifications`, patched by `evexec/supabase/pending/20261227130000_confirmation_text_return.sql`, **to be run by the owner**), the Operator app's Accept text (`journeyWhen` in `src/lib/bookingResponseText.ts`) and the drawer's "Text confirmation to customer" (`src/lib/operator/confirmationText.js`). The website's texts already listed the return, but gave the outbound date last with no label; it now says "Outbound date:". One-way texts are unchanged. A text already waiting in Texts to Send keeps its old wording.

@@ -32,6 +32,9 @@ export function displayPhone(p) {
   return /^07\d{9}$/.test(d) ? `${d.slice(0, 5)} ${d.slice(5)}` : String(p || "");
 }
 
+const returnWhen = (b) =>
+  !b.returnDate ? "date to be confirmed" : `${fmtDate(b.returnDate)}${b.returnTime ? ` at ${b.returnTime.slice(0, 5)}` : ", time to be confirmed"}`;
+
 /** The text for a booking (`b` is the operator app's booking shape). */
 export function confirmationMessage(b, { businessName = "", contactPhone = null } = {}) {
   const first = (b.customer || "").trim().split(/\s+/)[0] || "there";
@@ -42,6 +45,7 @@ export function confirmationMessage(b, { businessName = "", contactPhone = null 
     `Hi ${first}, your ${named}booking ${b.id} is confirmed.`,
     route,
     b.travelDate && b.time ? `${fmtDate(b.travelDate)} at ${b.time}` : null,
+    b.returnJourney ? `Return: ${returnWhen(b)}` : null,
     "",
     b.dbId && b.paymentStatus !== "Paid" ? `Pay by card or choose cash: ${bookingPageUrl(b.dbId)}` : null,
     "",

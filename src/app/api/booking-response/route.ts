@@ -1,10 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
-import { fmtDate } from "@/lib/dates";
 import { bookingConfirmed, bookingUnavailable } from "@/lib/email/content.js";
 import { freeCancellationLine } from "@/lib/email/cancellation.js";
 import { brandFor } from "@/lib/email/brand.js";
 import { loadBrand } from "@/lib/server/brands";
-import { bookingResponseText } from "@/lib/bookingResponseText";
+import { bookingResponseText, journeyWhen } from "@/lib/bookingResponseText";
 import { adminClient, getCaller } from "@/lib/server/staff";
 import { queueCustomerText, wantsCustomerText } from "@/lib/server/smsTask";
 
@@ -44,10 +43,6 @@ function json(body: unknown, status = 200) {
 }
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const str = (v: unknown) => (v == null ? "" : String(v).trim());
-const time5 = (t: unknown) => {
-  const m = str(t).match(/^(\d{1,2}):(\d{2})/);
-  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "TBC";
-};
 const isReturnLeg = (b: Booking) => /^Return leg created automatically/i.test(str(b.notes));
 const price = (b: Booking) => {
   const p = Number(b.price ?? b.quoted_price);
@@ -96,7 +91,7 @@ export async function POST(req: Request) {
   const first = str(b.customer_name).split(/\s+/)[0] || "there";
   const email = str(b.customer_email);
   const phone = str(b.customer_phone);
-  const when = `${fmtDate(str(b.travel_date) || null)} ${time5(b.travel_time)}`.trim();
+  const when = journeyWhen(b);
 
   // The business's own name and number go in the texts and the email.
   await loadBrand(work, str(b.tenant_id) || null);

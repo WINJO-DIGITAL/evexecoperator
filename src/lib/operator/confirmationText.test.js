@@ -26,6 +26,13 @@ describe("confirmationMessage", () => {
     expect(text).not.toContain("→");
   });
 
+  it("confirms the return as well as the outbound", () => {
+    const text = confirmationMessage({ ...booking, returnJourney: true, returnDate: "2026-12-20", returnTime: "23:30:00" }, { businessName: "EV Exec" });
+    expect(text).toMatch(/06\/12\/2026 at 12:00\nReturn: 20\/12\/2026 at 23:30\n\nPay by card/);
+    expect(confirmationMessage({ ...booking, returnJourney: true }, {})).toContain("Return: date to be confirmed");
+    expect(confirmationMessage(booking, {})).not.toContain("Return");
+  });
+
   it("links to the booking page by database ID, not the reference", () => {
     const text = confirmationMessage(booking, { businessName: "EV Exec" });
     expect(text).toContain(bookingPageUrl(booking.dbId));
