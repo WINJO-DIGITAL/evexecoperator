@@ -88,7 +88,8 @@ export function useBookingDrawer(api, drivers) {
         return { ...prev, driverId, driver: driver?.name ?? "Unassigned" };
       });
     } catch (err) {
-      toast({ message: err?.message ?? "Failed to assign driver", type: "error" });
+      // Long enough to read which job clashes.
+      toast({ message: err?.message ?? "Failed to assign driver", type: "error", duration: 9000 });
     }
   }, [assignDriver, drivers, toast]);
 
