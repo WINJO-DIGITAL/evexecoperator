@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bookingResponseText } from "./bookingResponseText";
+import { bookingResponseText, journeyWhen } from "./bookingResponseText";
 
 const EV = { name: "EV Exec", phone: "07721 070370", site: "https://www.evexec.co.uk" };
 const OTHER = { name: "Coastal Cars", phone: "07123 456789", site: "https://coastal.test" };
@@ -10,6 +10,17 @@ const base = { first: "Jo", ref: "EVX-1", when: "14/03/2099 09:30", payUrl: "htt
 const oldAccepted = (needsPay: boolean, free: string) =>
   `EV Exec: Hi Jo, your booking EVX-1 (14/03/2099 09:30) is confirmed.${needsPay ? ` Pay by card or choose cash: ${base.payUrl}` : ""} ${free ? `${free} ` : ""}Terms: evexec.co.uk/terms#cancellation Questions: 07721 070370`;
 const oldRejected = `EV Exec: Hi Jo, unfortunately EV Exec cannot accommodate your requested journey (14/03/2099 09:30, Ref EVX-1). We apologise for the inconvenience. No payment has been taken. Questions: 07721 070370`;
+
+describe("journeyWhen", () => {
+  const out = { travel_date: "2027-01-14", travel_time: "06:05" };
+  it("one way: the pickup only", () => {
+    expect(journeyWhen({ ...out, return_journey: false, return_date: "2027-01-28", return_time: "23:30" })).toBe("14/01/2027 06:05");
+  });
+  it("a return names both journeys", () => {
+    expect(journeyWhen({ ...out, return_journey: true, return_date: "2027-01-28", return_time: "23:30:00" })).toBe("14/01/2027 06:05, return 28/01/2027 23:30");
+    expect(journeyWhen({ ...out, return_journey: true, return_date: null, return_time: null })).toBe("14/01/2027 06:05, return date to be confirmed");
+  });
+});
 
 describe("bookingResponseText", () => {
   it.each([

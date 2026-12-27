@@ -1,4 +1,18 @@
+import { fmtDate } from "@/lib/dates";
+
 type Brand = { name: string; phone: string; site: string };
+
+const hhmm = (t: unknown) => {
+  const m = String(t ?? "").trim().match(/^(\d{1,2}):(\d{2})/);
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "TBC";
+};
+
+/** "14/01/2027 06:05", with ", return 28/01/2027 23:30" for a return booking. */
+export function journeyWhen(b: Record<string, unknown>): string {
+  const at = (date: unknown, time: unknown) => `${fmtDate(String(date ?? "").trim() || null)} ${hhmm(time)}`.trim();
+  if (!b.return_journey) return at(b.travel_date, b.travel_time);
+  return `${at(b.travel_date, b.travel_time)}, return ${b.return_date ? at(b.return_date, b.return_time) : "date to be confirmed"}`;
+}
 
 /**
  * The two-tap text sent when no email could be delivered: the booking is
