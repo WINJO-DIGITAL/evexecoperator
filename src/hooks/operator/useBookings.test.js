@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { ValidationError } from "@/lib/operator/validation";
 
 // ─── Hoisted mocks ────────────────────────────────────────────────────────────
@@ -605,5 +605,35 @@ describe("shapedBooking — price", () => {
   it("keeps pence so edits and invoices don't round the fare", () => {
     expect(shapedBooking({ id: 1, ref: "A", quoted_price: 87.5 }).price).toBe("£87.50");
     expect(shapedBooking({ id: 2, ref: "B", quoted_price: 90 }).price).toBe("£90");
+  });
+});
+
+// ─── assignDriver ─────────────────────────────────────────────────────────────
+
+describe("assignDriver", () => {
+  const row = { id: "u1", ref: "EVX-A", customer_name: "A", status: "Unassigned", travel_date: "2030-01-01", travel_time: "10:00" };
+  const setup = async () => {
+    mockChain.range.mockResolvedValue({ data: [row], error: null, count: 1 });
+    const hook = renderHook(() => useBookings());
+    await waitFor(() => expect(hook.result.current.bookings).toHaveLength(1));
+    mockChain.eq.mockReturnValue(mockChain);
+    return hook;
+  };
+
+  it("keeps the driver on screen once the database has saved it", async () => {
+    const { result } = await setup();
+    mockChain.select.mockResolvedValueOnce({ data: [{ ref: "EVX-A" }], error: null });
+    await act(async () => { await result.current.assignDriver("EVX-A", "d1", "Dan"); });
+    expect(mockChain.update).toHaveBeenCalledWith({ driver_id: "d1", assigned_driver_id: "d1", status: "Dispatched" });
+    expect(result.current.bookings[0]).toMatchObject({ driverId: "d1", driver: "Dan", status: "Dispatched" });
+  });
+
+  it("puts the job back and says so when nothing was saved", async () => {
+    const { result } = await setup();
+    mockChain.select.mockResolvedValueOnce({ data: [], error: null });
+    let err;
+    await act(async () => { err = await result.current.assignDriver("EVX-A", "d1", "Dan").catch((e) => e); });
+    expect(err.message).toMatch(/could not be updated/);
+    expect(result.current.bookings[0].driverId).toBeNull();
   });
 });

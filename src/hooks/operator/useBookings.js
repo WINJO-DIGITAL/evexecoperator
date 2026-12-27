@@ -571,7 +571,7 @@ export function useBookings({ scope = "operational" } = {}) {
       const update = { driver_id: driverId || null, assigned_driver_id: driverId || null };
       if (newStatus) update.status = newStatus;
 
-      const { error: err } = await supabase
+      const { data: updated, error: err } = await supabase
         .from("bookings")
         .update(update)
         .eq("ref", id)
