@@ -613,9 +613,11 @@ describe("shapedBooking — price", () => {
 describe("assignDriver", () => {
   const row = { id: "u1", ref: "EVX-A", customer_name: "A", status: "Unassigned", travel_date: "2030-01-01", travel_time: "10:00" };
   const setup = async () => {
-    mockChain.range.mockResolvedValue({ data: [row], error: null, count: 1 });
+    // Drop any one-off answer left over from an earlier test.
+    mockChain.range.mockReset().mockResolvedValue({ data: [row], error: null, count: 1 });
     const hook = renderHook(() => useBookings());
     await waitFor(() => expect(hook.result.current.bookings).toHaveLength(1));
+    await act(async () => {}); // the hook's own copy of the list is updated just after the screen
     mockChain.eq.mockReturnValue(mockChain);
     return hook;
   };
