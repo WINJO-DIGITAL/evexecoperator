@@ -5,6 +5,7 @@ import { useBookings, ukDateDaysAgo } from "@/hooks/operator/useBookings";
 import { useDrivers } from "@/hooks/operator/useDrivers";
 import { useBookingDrawer } from "@/components/operator/useBookingDrawer";
 import { boardColumn } from "@/lib/operator/bookingBuckets";
+import { driverText, driverTextClass } from "@/lib/operator/marketplace";
 import { fmtDate } from "@/lib/dates";
 import StatusChip from "@/components/operator/StatusChip";
 
@@ -37,7 +38,7 @@ function Card({ b, today, onOpen }) {
       <p className="mt-1.5 truncate text-sm font-medium text-[#0F1B33]">{b.customer}</p>
       <p className="truncate text-xs text-slate-500">{b.route}</p>
       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-        <span className={`min-w-0 truncate text-xs ${b.driverId ? "text-slate-600" : "font-medium text-red-600"}`}>{b.driverId ? b.driver : "No driver"}</span>
+        <span className={`min-w-0 truncate text-xs ${driverTextClass(b)}`}>{driverText(b)}</span>
         <StatusChip status={b.status} />
       </div>
     </button>

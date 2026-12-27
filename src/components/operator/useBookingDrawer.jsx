@@ -27,6 +27,9 @@ export function useBookingDrawer(api, drivers) {
     updatePaymentMethod,
     updateBooking,
     deleteBooking,
+    marketplaceReady,
+    offerJob,
+    withdrawOffer,
   } = api;
   const toast = useOperatorToast();
   const { openNewBooking } = useOperator();
@@ -88,6 +91,21 @@ export function useBookingDrawer(api, drivers) {
       toast({ message: err?.message ?? "Failed to assign driver", type: "error" });
     }
   }, [assignDriver, drivers, toast]);
+
+  // Both throw on failure, so the marketplace panel can show why.
+  const handleOffer = useCallback(async (booking, pay, note) => {
+    const count = await offerJob(booking.dbId, pay, note);
+    toast(count > 0
+      ? { message: `In the marketplace. Suits ${count} driver${count === 1 ? "" : "s"}.`, type: "success" }
+      : { message: "In the marketplace, but no driver with the app has a suitable vehicle. Assign someone by hand, or check vehicle details in Drivers.", type: "error" });
+  }, [offerJob, toast]);
+
+  const handleWithdraw = useCallback(async (booking) => {
+    const done = await withdrawOffer(booking.dbId);
+    toast(done
+      ? { message: "Taken out of the marketplace", type: "success" }
+      : { message: "Too late to take back: check whether a driver has accepted it.", type: "error" });
+  }, [withdrawOffer, toast]);
 
   const handleUpdateNotes = useCallback(async (id, notes) => {
     await updateNotes(id, notes);
@@ -207,6 +225,9 @@ export function useBookingDrawer(api, drivers) {
       onRespond={handleRespond}
       onUpdateStatus={handleStatusUpdate}
       onAssignDriver={handleAssignDriver}
+      marketplaceReady={marketplaceReady}
+      onOffer={handleOffer}
+      onWithdraw={handleWithdraw}
       onUpdateNotes={handleUpdateNotes}
       onTogglePriority={handleTogglePriority}
       onUpdatePaymentStatus={handleUpdatePaymentStatus}

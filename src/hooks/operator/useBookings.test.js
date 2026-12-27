@@ -48,6 +48,9 @@ vi.mock("./useRealtimeBookings", () => ({
   useRealtimeDrivers:  vi.fn(),
 }));
 
+// Marketplace offers have their own tests (useJobOffers.test.js).
+vi.mock("./useJobOffers", () => ({ useJobOffers: (bookings) => ({ bookings }) }));
+
 import { useBookings, shapedBooking, ukDateDaysAgo, OPERATIONAL_DAYS_BACK, isReturnLegOf, keepReturnLegMarker } from "./useBookings";
 
 // ─── Shared setup ─────────────────────────────────────────────────────────────

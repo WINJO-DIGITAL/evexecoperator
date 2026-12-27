@@ -4,6 +4,7 @@ import { fitNote } from "@/lib/operator/vehicleClass";
 import { ArrowLeftRight, ArrowUpRight, CornerDownRight, Phone, Plane, X } from "lucide-react";
 import { fmtDate } from "@/lib/dates";
 import { formatGap, longDay } from "@/lib/operator/calendarModel";
+import { inMarketplace, payText } from "@/lib/operator/marketplace";
 import { ExceptionNote, StateLabel, StatusMark } from "./BookingRow";
 
 function Field({ label, children, className = "" }) {
@@ -129,6 +130,7 @@ export default function BookingInspector({ b, lookup, drivers = [], unavailable 
                 </option>
               ))}
             </select>
+            {inMarketplace(b) && <p className="mt-1 text-cal-xs text-cal-ink2">In the marketplace at {payText(b.offer.driverPay)}. Choosing a driver here overrides it.</p>}
           </div>
         ) : (
           <Field label="Driver">{b.driverId ? b.driver : <span className="text-cal-muted">Not Assigned</span>}</Field>

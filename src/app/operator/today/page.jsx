@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle, ChevronRight, CreditCard, MessageSquareReply, UserX, Flag,
+  AlertCircle, ChevronRight, CreditCard, MessageSquareReply, UserX, Flag, Megaphone,
 } from "lucide-react";
 import { useBookings, ukDateDaysAgo } from "@/hooks/operator/useBookings";
 import { useDrivers } from "@/hooks/operator/useDrivers";
@@ -15,6 +15,7 @@ import SetupChecklist from "@/components/operator/SetupChecklist";
 import TextsToSend from "@/components/operator/TextsToSend";
 import PartnerCompleteButton, { isPartnerOpenJob } from "@/components/operator/PartnerCompleteButton";
 import { DONE_STATUSES as DONE, ON_ROAD_STATUSES, awaitingReply, needsDriver, unpaidCompleted, minutesUntil } from "@/lib/operator/bookingBuckets";
+import { driverText, driverTextClass, inMarketplace } from "@/lib/operator/marketplace";
 
 // Home screen: what needs the office now, today's jobs in time order, and
 // where each driver is in their day. Every row opens the booking drawer.
@@ -89,7 +90,7 @@ export default function TodayPage() {
       && (b.status === "Dispatched" || ON_ROAD_STATUSES.includes(b.status)));
     const needs = [
       ...reply.map((b) => ({ b, kind: "reply" })),
-      ...noDriver.map((b) => ({ b, kind: "driver" })),
+      ...noDriver.map((b) => ({ b, kind: inMarketplace(b) ? "offered" : "driver" })),
       ...unpaid.map((b) => ({ b, kind: "unpaid" })),
       ...unfinished.map((b) => ({ b, kind: "finish" })),
     ];
@@ -108,6 +109,7 @@ export default function TodayPage() {
   const KIND = {
     reply: { label: "Accept or Decline", icon: MessageSquareReply, cls: "bg-amber-50 text-amber-700 border-amber-200" },
     driver: { label: "No Driver", icon: UserX, cls: "bg-red-50 text-red-700 border-red-200" },
+    offered: { label: "In Marketplace", icon: Megaphone, cls: "bg-teal-50 text-teal-800 border-teal-200" },
     unpaid: { label: "Unpaid", icon: CreditCard, cls: "bg-violet-50 text-violet-700 border-violet-200" },
     finish: { label: "Awaiting Completion", icon: Flag, cls: "bg-slate-100 text-slate-700 border-slate-300" },
   };
@@ -175,7 +177,7 @@ export default function TodayPage() {
                     onOpen={drawer.open}
                     aside={<>
                       <StatusChip status={b.status} />
-                      <span className={`text-[11px] ${b.driverId ? "text-slate-500" : "font-medium text-red-600"}`}>{b.driverId ? b.driver : "No driver"}</span>
+                      <span className={`text-[11px] ${driverTextClass(b)}`}>{driverText(b)}</span>
                     </>}
                     action={isPartnerOpenJob(b, drivers) ? <PartnerCompleteButton compact onComplete={() => drawer.setStatus(b.id, "Completed", { partnerJob: true })} /> : null}
                   />
