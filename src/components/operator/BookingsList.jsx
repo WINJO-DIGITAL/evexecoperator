@@ -2,7 +2,6 @@
 
 import { fitNote } from "@/lib/operator/vehicleClass";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 
 // Delays filtering until the user stops typing, avoiding expensive re-renders on each keystroke
@@ -19,14 +18,14 @@ import StatusActionMenu from "@/components/operator/StatusActionMenu";
 import { useBookingDrawer } from "@/components/operator/useBookingDrawer";
 import { useOperator } from "@/components/operator/OperatorContext";
 import {
-  Search, X, AlertTriangle, Loader2, Check, Plane, Phone, ChevronRight,
+  Search, X, AlertTriangle, Loader2, Check, Plane, Phone, ChevronRight, Megaphone,
 } from "lucide-react";
 import { useOperatorToast } from "@/components/operator/Toast";
 import { useBookings, ukDateDaysAgo, OPERATIONAL_DAYS_BACK } from "@/hooks/operator/useBookings";
 import { useDrivers } from "@/hooks/operator/useDrivers";
 import { bookingStatusColor } from "@/lib/operator/statusColor";
 import { LIST_VIEWS, isReturnLeg } from "@/lib/operator/bookingBuckets";
-import { inMarketplace } from "@/lib/operator/marketplace";
+import { inMarketplace, payText } from "@/lib/operator/marketplace";
 import { fmtDate, fmtDayDate, ukDateOf } from "@/lib/dates";
 
 // A return leg has no price of its own: the whole fare is on its outbound booking.
@@ -37,108 +36,6 @@ const priceLabel = (b) => (isReturnLeg(b) ? "With outbound" : b.price === "TBC" 
 function telHref(phone) {
   const raw = phone?.trim() ?? "";
   return raw && /^[+\d][\d\s\-().]{4,}$/.test(raw) ? `tel:${raw.replace(/\s/g, "")}` : null;
-}
-
-function driverDot(status) {
-  if (status === "Available") return "bg-emerald-400";
-  if (status === "On Trip") return "bg-amber-400";
-  return "bg-slate-600";
-}
-
-// Renders in a portal so the dropdown escapes the overflow-x-auto table wrapper
-function InlineDriverCell({ bookingId, currentDriverId, drivers, onAssign }) {
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
-  const btnRef = useRef(null);
-  const dropRef = useRef(null);
-  const current = drivers.find((d) => d.id === currentDriverId);
-
-  useEffect(() => {
-    if (!open) return;
-    const h = (e) => {
-      if (!btnRef.current?.contains(e.target) && !dropRef.current?.contains(e.target)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", h);
-    return () => document.removeEventListener("pointerdown", h);
-  }, [open]);
-
-  const handleOpen = () => {
-    if (pending) return;
-    if (btnRef.current) {
-      const r = btnRef.current.getBoundingClientRect();
-      setPos({ top: r.bottom + 4, left: r.left });
-    }
-    setOpen((v) => !v);
-  };
-
-  const handleAssign = async (dId) => {
-    setOpen(false);
-    setPending(true);
-    try { await onAssign(bookingId, dId); } finally { setPending(false); }
-  };
-
-  return (
-    <div>
-      <button
-        ref={btnRef}
-        onClick={handleOpen}
-        disabled={pending}
-        className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs transition hover:bg-slate-100 disabled:opacity-50 ${
-          current ? "text-slate-600" : "font-medium text-amber-600 hover:text-amber-600"
-        }`}
-      >
-        {pending ? (
-          <Loader2 className="h-3 w-3 animate-spin" />
-        ) : current ? (
-          <>
-            <span className={`h-2 w-2 flex-shrink-0 rounded-full ${driverDot(current.status)}`} />
-            {current.name}
-          </>
-        ) : (
-          <span className="rounded-full border border-dashed border-amber-400/40 px-2 py-0.5">
-            + Assign
-          </span>
-        )}
-      </button>
-      {open &&
-        !pending &&
-        createPortal(
-          <div
-            ref={dropRef}
-            className="fixed z-[200] w-56 rounded-2xl border border-slate-200 bg-white py-1 shadow-2xl"
-            style={{ top: pos.top, left: pos.left }}
-          >
-            <button
-              onClick={() => handleAssign(null)}
-              className={`flex w-full items-center gap-2.5 px-4 py-2.5 text-xs transition hover:bg-slate-100 ${
-                !currentDriverId ? "text-amber-600" : "text-slate-500"
-              }`}
-            >
-              <span className="h-2 w-2 rounded-full bg-slate-700" />
-              Unassigned
-            </button>
-            {drivers.length > 0 && <div className="mx-4 my-1 border-t border-slate-100" />}
-            {drivers.map((d) => (
-              <button
-                key={d.id}
-                onClick={() => handleAssign(d.id)}
-                className={`flex w-full items-center gap-2.5 px-4 py-2.5 text-xs transition hover:bg-slate-100 ${
-                  d.id === currentDriverId ? "text-amber-600" : "text-slate-600"
-                }`}
-              >
-                <span className={`h-2 w-2 flex-shrink-0 rounded-full ${driverDot(d.status)}`} />
-                <span className="flex-1 text-left">{d.name}{d.kind === "partner" && <span className="ml-1 rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">Partner</span>}</span>
-                <span className="text-slate-600">{d.vehicle || d.status}</span>
-              </button>
-            ))}
-          </div>,
-          document.body
-        )}
-    </div>
-  );
 }
 
 const LIST_VIEW_TABS = [
@@ -192,87 +89,6 @@ function groupByDate(list, newestFirst = false) {
   return groups;
 }
 
-// ── Mobile driver bottom-sheet picker ────────────────────────────────────────
-function MobileDriverSheet({ booking, drivers, onAssign, onClose }) {
-  const [pending, setPending] = useState(false);
-
-  const handleSelect = async (driverId) => {
-    if (driverId === booking.driverId) { onClose(); return; }
-    setPending(true);
-    try {
-      await onAssign(booking.id, driverId);
-      onClose();
-    } catch {
-      setPending(false);
-    }
-  };
-
-  return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-end sm:hidden">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full rounded-t-[28px] border-t border-slate-200 bg-white">
-        {/* Drag handle */}
-        <div className="flex justify-center pb-1 pt-3">
-          <div className="h-1 w-12 rounded-full bg-slate-200" />
-        </div>
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <div>
-            <p className="text-xs text-amber-600">Assign Driver</p>
-            <p className="mt-0.5 text-sm font-semibold text-[#0F1B33]">{booking.customer}</p>
-          </div>
-          <button onClick={onClose} className="text-slate-500 transition hover:text-[#0F1B33]">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        {/* Driver options */}
-        <div className="max-h-72 overflow-y-auto px-3 py-2">
-          {/* Unassigned */}
-          <button
-            onClick={() => handleSelect(null)}
-            disabled={pending}
-            className={`flex w-full items-center gap-3 rounded-2xl px-4 py-4 text-sm transition ${
-              !booking.driverId ? "bg-amber-400/10 text-amber-600" : "text-slate-500 hover:bg-slate-100"
-            }`}
-          >
-            <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full bg-slate-700" />
-            <span className="flex-1 text-left">Unassigned</span>
-            {!booking.driverId && <Check className="h-4 w-4 flex-shrink-0" />}
-          </button>
-          {/* Drivers */}
-          {drivers.map((d) => {
-            const isCurrent = d.id === booking.driverId;
-            return (
-              <button
-                key={d.id}
-                onClick={() => handleSelect(d.id)}
-                disabled={pending}
-                className={`flex w-full items-center gap-3 rounded-2xl px-4 py-4 text-sm transition ${
-                  isCurrent ? "bg-amber-400/10 text-amber-600" : "text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${driverDot(d.status)}`} />
-                <span className="flex-1 text-left font-medium">{d.name}{d.kind === "partner" && <span className="ml-1 rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">Partner</span>}</span>
-                <span className="text-xs text-slate-600">{d.vehicle || d.status}</span>
-                {isCurrent && <Check className="h-4 w-4 flex-shrink-0 ml-1" />}
-              </button>
-            );
-          })}
-          {pending && (
-            <div className="flex items-center justify-center gap-2 py-4 text-xs text-slate-500">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Assigning…
-            </div>
-          )}
-        </div>
-        {/* iOS safe-area spacer */}
-        <div className="h-8" />
-      </div>
-    </div>,
-    document.body
-  );
-}
-
 // ── Booking card ──────────────────────────────────────────────────────────────
 const ON_ROAD_EDGE = {
   "En Route": "bg-blue-500",
@@ -312,21 +128,42 @@ function bookingFacts(booking) {
 
 function Badges({ facts, booking, drivers = [] }) {
   const standard = booking.vehicleClass === "standard";
-  const offered = inMarketplace(booking);
   const finished = ["Completed", "Cancelled", "No Show"].includes(booking.status);
   const note = finished ? null : fitNote(booking, drivers.find((d) => d.id === booking.driverId));
   const { pendingRequest, unpaid, driverUnconfirmed, awaitingConfirm } = facts;
-  if (!pendingRequest && !unpaid && !driverUnconfirmed && !awaitingConfirm && !standard && !note && !offered) return null;
+  if (!pendingRequest && !unpaid && !driverUnconfirmed && !awaitingConfirm && !standard && !note) return null;
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {pendingRequest && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">New Request</span>}
-      {offered && <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-semibold text-teal-800">In Marketplace</span>}
       {standard && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">Standard</span>}
       {note && <span title={note} className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Check Vehicle</span>}
       {unpaid && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">Unpaid</span>}
       {driverUnconfirmed && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Driver Hasn&apos;t Confirmed</span>}
       {awaitingConfirm && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">Awaiting Driver Confirm</span>}
     </div>
+  );
+}
+
+// Who has the job, as a button that opens the driver switch. The same on the
+// card and the desktop row.
+function DriverChip({ booking, isDone, onAssign }) {
+  if (isDone && !booking.driverId) return <span className="text-xs text-slate-500">No Driver</span>;
+  const offered = inMarketplace(booking);
+  const look = booking.driverId
+    ? { edge: "border-slate-200 text-slate-700", dot: "bg-[#0F1B33] text-white", mark: initials(booking.driver), text: booking.driver, label: `Driver ${booking.driver}, change` }
+    : offered
+      ? { edge: "border-teal-300 bg-teal-50 text-teal-800", dot: "bg-teal-100 text-teal-800", mark: <Megaphone className="h-3 w-3" />, text: `Offered ${payText(booking.offer.driverPay)}`, label: `In the marketplace at ${payText(booking.offer.driverPay)}, change` }
+      : { edge: "border-dashed border-amber-400 text-amber-800", dot: "bg-amber-100 text-amber-800", mark: "+", text: "Assign", label: "Assign a driver or send to the marketplace" };
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onAssign(booking); }}
+      aria-label={look.label}
+      className={`flex min-h-[36px] min-w-0 max-w-full items-center gap-1.5 rounded-full border py-0.5 pl-1 pr-3 text-xs font-medium transition hover:border-amber-400 active:scale-95 ${look.edge}`}
+    >
+      <span className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${look.dot}`}>{look.mark}</span>
+      <span className="truncate">{look.text}</span>
+    </button>
   );
 }
 
@@ -351,7 +188,6 @@ function edgeColour(booking, facts) {
 // Phone/tablet booking card. The whole card opens the booking; the driver
 // chip, call button and accept/decline are their own targets.
 function BookingCard({ booking, onSelect, drivers = [], onAssign, onRespond, onStatus }) {
-  const [driverSheetOpen, setDriverSheetOpen] = useState(false);
   const [respBusy, setRespBusy] = useState(null);
   const facts = bookingFacts(booking);
   const { isCancelled, isDone, pendingRequest, from, to, statusLabel } = facts;
@@ -408,23 +244,7 @@ function BookingCard({ booking, onSelect, drivers = [], onAssign, onRespond, onS
 
           {/* Driver · call · status */}
           <div className="mt-2.5 flex items-center gap-2">
-            {isDone && !booking.driverId ? (
-              <span className="text-xs text-slate-400">No Driver</span>
-            ) : (
-            <button
-              type="button"
-              onClick={(e) => { stop(e); setDriverSheetOpen(true); }}
-              aria-label={booking.driverId ? `Driver ${booking.driver}, change` : "Assign a driver"}
-              className={`flex min-h-[32px] min-w-0 items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2.5 text-xs transition active:scale-95 ${
-                booking.driverId ? "border-slate-200 text-slate-700" : "border-dashed border-amber-400 text-amber-700"
-              }`}
-            >
-              <span className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${booking.driverId ? "bg-[#0F1B33] text-white" : "bg-amber-100 text-amber-700"}`}>
-                {booking.driverId ? initials(booking.driver) : "+"}
-              </span>
-              <span className="truncate">{booking.driverId ? booking.driver : "Assign driver"}</span>
-            </button>
-            )}
+            <DriverChip booking={booking} isDone={isDone} onAssign={onAssign} />
             <span className="flex-1" />
             {telHref(booking.phone) && (
               <a
@@ -469,19 +289,6 @@ function BookingCard({ booking, onSelect, drivers = [], onAssign, onRespond, onS
           )}
         </div>
       </div>
-
-      {driverSheetOpen && (
-        // The sheet is portalled, but React events still bubble to the card:
-        // stop them so picking a driver doesn't also open the booking.
-        <div onClick={stop} onKeyDown={stop}>
-          <MobileDriverSheet
-            booking={booking}
-            drivers={drivers}
-            onAssign={onAssign}
-            onClose={() => setDriverSheetOpen(false)}
-          />
-        </div>
-      )}
     </div>
   );
 }
@@ -540,7 +347,7 @@ function DesktopRow({ booking, selected, onSelect, drivers, onAssign, onStatus, 
       </div>
       <RouteLines from={from} to={to} className="text-[13px] text-slate-600" />
       <div className="min-w-0" onClick={stop} onKeyDown={stop}>
-        <InlineDriverCell bookingId={booking.id} currentDriverId={booking.driverId} drivers={drivers} onAssign={onAssign} />
+        <DriverChip booking={booking} isDone={isDone} onAssign={onAssign} />
       </div>
       <p className={`text-right font-semibold ${booking.price === "TBC" ? "text-xs font-medium text-slate-400" : "text-[#0F1B33]"}`}>
         {priceLabel(booking)}
@@ -579,8 +386,8 @@ function DesktopRow({ booking, selected, onSelect, drivers, onAssign, onStatus, 
 
 // ── Main component ────────────────────────────────────────────────────────────
 // The bookings list (Bookings → List): every booking from the operational
-// window, grouped by date, with status filters, search, inline driver
-// assignment and accept/decline. Rows open the shared booking drawer.
+// window, grouped by date, with status filters, search, the driver switch
+// and accept/decline. Rows open the shared booking drawer.
 export default function BookingsList() {
   const searchParams = useSearchParams();
   // Which slice of bookings to show. A search arriving in the URL (header
@@ -667,7 +474,6 @@ export default function BookingsList() {
 
   const drawer = useBookingDrawer(api, drivers);
   const setSelectedBooking = drawer.open;
-  const handleAssignDriver = drawer.assign;
   // The drawer shows its own errors; list rows need a toast.
   const handleRespond = (id, decision) =>
     drawer.respond(id, decision).catch((err) => toast({ message: err?.message ?? "Couldn't save the decision", type: "error" }));
@@ -809,7 +615,7 @@ export default function BookingsList() {
                           booking={t}
                           onSelect={setSelectedBooking}
                           drivers={drivers}
-                          onAssign={handleAssignDriver}
+                          onAssign={drawer.openAssign}
                           onRespond={handleRespond}
                           onStatus={handleStatusUpdate}
                         />
@@ -852,7 +658,7 @@ export default function BookingsList() {
                         selected={drawer.selectedId === t.id}
                         onSelect={setSelectedBooking}
                         drivers={drivers}
-                        onAssign={handleAssignDriver}
+                        onAssign={drawer.openAssign}
                         onStatus={handleStatusUpdate}
                         onRespond={handleRespond}
                       />

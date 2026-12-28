@@ -1,16 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { canOffer, driverText, inMarketplace, parsePay, payText } from "./marketplace";
+import { driverText, fareHint, inMarketplace, offerBlock, parsePay, pastOffering, payText } from "./marketplace";
 
 const job = { status: "Unassigned", driverId: null, source: "operator" };
 const offer = { status: "open", driverPay: 55 };
 
 describe("marketplace display rules", () => {
-  it("only an unassigned, accepted, unfinished job can be offered", () => {
-    expect(canOffer(job)).toBe(true);
-    expect(canOffer({ ...job, status: "Dispatched" })).toBe(true); // accepted from the email link, no driver yet
-    expect(canOffer({ ...job, driverId: "d1" })).toBe(false);
-    expect(canOffer({ ...job, source: "website", operatorResponse: null })).toBe(false);
-    for (const status of ["Completed", "Cancelled", "No Show", "En Route"]) expect(canOffer({ ...job, status })).toBe(false);
+  it("says why a job can't be offered yet", () => {
+    const now = Date.parse("2026-12-27T12:00:00Z");
+    const soon = { ...job, pickupTime: "2026-12-28T10:00:00Z" };
+    expect(offerBlock(soon, now)).toBeNull();
+    expect(offerBlock({ ...soon, status: "Dispatched" }, now)).toBeNull(); // accepted from the email link, no driver yet
+    expect(offerBlock({ ...soon, source: "website", operatorResponse: null }, now)).toMatch(/Accept this booking/);
+    expect(offerBlock({ ...soon, pickupTime: null }, now)).toMatch(/Add the pickup date and time/);
+    expect(offerBlock({ ...soon, pickupTime: "2026-12-27T12:00:00Z" }, now)).toMatch(/has passed/);
+  });
+  it("a job under way or finished is past offering", () => {
+    expect(pastOffering(job)).toBe(false);
+    for (const status of ["Completed", "Cancelled", "No Show", "En Route", "Arrived"]) expect(pastOffering({ ...job, status })).toBe(true);
+  });
+  it("compares the driver's pay with the customer's price", () => {
+    expect(fareHint({ priceValue: 90 }, null)).toBe("Customer pays £90.");
+    expect(fareHint({ priceValue: 90 }, 55.5)).toBe("Customer pays £90. You keep £34.50.");
+    expect(fareHint({ priceValue: 90 }, 100)).toBe("Customer pays £90. That's £10 less than the driver's pay.");
+    expect(fareHint({ priceValue: 170, returnJourney: true }, 55)).toBe("Customer pays £170 for both ways.");
+    expect(fareHint({ priceValue: 0, notes: "Return leg created automatically from return booking." }, 55)).toMatch(/outbound booking/);
+    expect(fareHint({ priceValue: null }, 55)).toBeNull();
   });
   it("driver text", () => {
     expect(driverText(job)).toBe("No driver");

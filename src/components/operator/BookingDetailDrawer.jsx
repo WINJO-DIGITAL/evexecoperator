@@ -14,14 +14,14 @@ import {
 import { bookingStatusColor } from "@/lib/operator/statusColor";
 import { reverseTarget, reverseLabel } from "@/lib/operator/statusFlow";
 import ETACountdown from "./ETACountdown";
-import MarketplacePanel from "./MarketplacePanel";
+import DriverChoice from "./DriverChoice";
 import FlightVerificationCard from "@/components/FlightVerificationCard";
 import { fmtTime, fmtDateTime, fmtDayDate } from "@/lib/dates";
 import { looksLikeAirport } from "@/lib/bookingUtils";
 import { confirmationHref } from "@/lib/operator/confirmationText";
 import { brandFrom } from "@/lib/brand";
 import { useOperator } from "./OperatorContext";
-import { CLASS_LABELS, fitNote } from "@/lib/operator/vehicleClass";
+import { CLASS_LABELS } from "@/lib/operator/vehicleClass";
 import { isReturnLeg } from "@/lib/operator/bookingBuckets";
 
 function Row({ icon: Icon, label, value, muted }) {
@@ -139,104 +139,6 @@ function StatusPicker({ currentStatus, onUpdate }) {
               )}
             </>
           )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function driverDot(status) {
-  if (status === "Available") return "bg-emerald-400";
-  if (status === "On Trip") return "bg-amber-400";
-  return "bg-slate-600";
-}
-
-function DriverPicker({ booking, currentDriverId, drivers, onAssign }) {
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const ref = useRef(null);
-  const current = drivers.find((d) => d.id === currentDriverId);
-  const currentNote = fitNote(booking, current);
-
-  useEffect(() => {
-    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener("pointerdown", h);
-    return () => document.removeEventListener("pointerdown", h);
-  }, []);
-
-  const handleAssign = async (dId) => {
-    setOpen(false);
-    setPending(true);
-    try { await onAssign(dId); } finally { setPending(false); }
-  };
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={() => !pending && setOpen(!open)}
-        disabled={pending}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${
-          current
-            ? "border-slate-200 bg-slate-50 text-[#0F1B33] hover:border-amber-400/20"
-            : "border-dashed border-amber-400/30 bg-amber-400/[0.04] text-amber-600 hover:border-amber-400/50 hover:bg-amber-400/[0.06]"
-        }`}
-      >
-        {pending ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin text-[#A07D32]" />
-            <span className="flex-1 text-left text-slate-500">Assigning…</span>
-          </>
-        ) : current ? (
-          <>
-            <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${driverDot(current.status)}`} />
-            <span className="flex-1 text-left font-medium">{current.name}</span>
-            <span className="text-xs text-slate-500">{current.vehicle}</span>
-          </>
-        ) : (
-          <>
-            <Car className="h-4 w-4 flex-shrink-0" />
-            <span className="flex-1 text-left font-medium">Assign a Driver…</span>
-          </>
-        )}
-        <ChevronDown className="h-4 w-4 flex-shrink-0 text-[#A07D32]" />
-      </button>
-      {currentNote && !pending && <p className="mt-1.5 px-1 text-xs text-amber-800">Check the vehicle: {currentNote}.</p>}
-      {open && !pending && (
-        <div
-          role="listbox"
-          aria-label="Assign Driver"
-          className="absolute left-0 right-0 top-full z-[60] mt-1 rounded-2xl border border-slate-200 bg-white py-1 shadow-2xl"
-        >
-          <button
-            role="option"
-            aria-selected={currentDriverId == null}
-            onClick={() => handleAssign(null)}
-            className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition hover:bg-slate-100 ${
-              currentDriverId == null ? "text-amber-600" : "text-slate-500"
-            }`}
-          >
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
-            Unassigned
-          </button>
-          {drivers.length > 0 && <div className="mx-4 my-1 border-t border-slate-100" />}
-          {drivers.map((d) => (
-            <button
-              key={d.id}
-              role="option"
-              aria-selected={d.id === currentDriverId}
-              onClick={() => handleAssign(d.id)}
-              className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition hover:bg-slate-100 ${
-                d.id === currentDriverId ? "text-amber-600" : "text-slate-600"
-              }`}
-            >
-              <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${driverDot(d.status)}`} />
-              <span className="flex-1 text-left">{d.name}{d.kind === "partner" && <span className="ml-1 rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">Partner</span>}{fitNote(booking, d) && <span className="mt-0.5 block text-xs text-amber-800">{fitNote(booking, d)}</span>}</span>
-              <span className="text-xs text-slate-600">{d.vehicle || d.status}</span>
-              {d.id === currentDriverId && <Check className="h-3.5 w-3.5 flex-shrink-0" />}
-            </button>
-          ))}
         </div>
       )}
     </div>
@@ -940,6 +842,20 @@ export default function BookingDetailDrawer({
             />
           ) : (
           <div className="space-y-6 px-5 py-5 sm:px-6">
+            {/* Who does the job: what the office opens a booking for most, so it comes first */}
+            <div>
+              <p className="mb-3 text-xs text-amber-600">Driver</p>
+              <DriverChoice
+                key={booking.id}
+                booking={booking}
+                drivers={drivers}
+                marketplaceReady={marketplaceReady}
+                onAssign={(driverId) => onAssignDriver?.(booking.id, driverId)}
+                onOffer={(pay, note) => onOffer(booking, pay, note)}
+                onWithdraw={() => onWithdraw(booking)}
+              />
+            </div>
+
             {/* Contact */}
             <div>
               <p className="mb-3 text-xs text-amber-600">Contact</p>
@@ -1119,25 +1035,6 @@ export default function BookingDetailDrawer({
                 </div>
               </div>
             )}
-
-            {/* Driver */}
-            <div>
-              <p className="mb-3 text-xs text-amber-600">Driver</p>
-              <DriverPicker
-                booking={booking}
-                currentDriverId={booking.driverId}
-                drivers={drivers}
-                onAssign={(dId) => onAssignDriver?.(booking.id, dId)}
-              />
-              {marketplaceReady && (
-                <MarketplacePanel
-                  key={booking.id}
-                  booking={booking}
-                  onOffer={(pay, note) => onOffer(booking, pay, note)}
-                  onWithdraw={() => onWithdraw(booking)}
-                />
-              )}
-            </div>
 
             {/* Notes */}
             <div>

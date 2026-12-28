@@ -10,6 +10,17 @@ import { supabase, isConfigured } from "@/lib/supabase";
 
 const MAX_OFFERS = 1000;
 
+// Several screens hold their own copy of the offers. Whichever one changes an
+// offer tells the rest, and again a few seconds later, when the notifications
+// have gone out and the number of phones reached is known.
+const CHANGED = "job-offers-changed";
+const NOTIFIED_AFTER_MS = 4000;
+const announce = () => {
+  const tell = () => window.dispatchEvent(new Event(CHANGED));
+  tell();
+  setTimeout(tell, NOTIFIED_AFTER_MS);
+};
+
 const shapedOffer = (r) => ({
   id: r.id, status: r.status, driverPay: Number(r.driver_pay), note: r.note ?? "", offeredAt: r.offered_at, claimedBy: r.claimed_by, notified: r.notified,
 });
@@ -37,20 +48,45 @@ export function useJobOffers(bookings) {
 
   // Bookings reload on every change and once a minute; offers follow them.
   useEffect(() => { load(); }, [load, bookings]);
+  useEffect(() => {
+    window.addEventListener(CHANGED, load);
+    return () => window.removeEventListener(CHANGED, load);
+  }, [load]);
 
   /** Puts a job in the marketplace, or changes the pay and note of one there. Returns how many drivers it suits. */
   const offerJob = useCallback(async (bookingDbId, driverPay, note) => {
     const { data, error } = await supabase.rpc("offer_job", { p_booking_id: bookingDbId, p_driver_pay: driverPay, p_note: note || null });
     if (error) throw officeError(error);
     await load();
+    announce();
     return data?.drivers ?? 0;
   }, [load]);
+
+  /**
+   * Sends a booking that was just made (and its return, when that has a pay
+   * too). The booking already exists, so nothing here throws: `problem` says
+   * what was not sent.
+   */
+  const offerCreated = useCallback(async ({ ref, returnRef }, { pay, note, returnPay }) => {
+    let drivers = null;
+    try {
+      const { data, error } = await supabase.from("bookings").select("id, ref").in("ref", [ref, returnRef].filter(Boolean));
+      if (error) throw officeError(error);
+      const idOf = (r) => data.find((b) => b.ref === r)?.id;
+      drivers = await offerJob(idOf(ref), pay, note);
+      if (returnRef && returnPay) await offerJob(idOf(returnRef), returnPay, note);
+      return { drivers, problem: null };
+    } catch (err) {
+      return { drivers, problem: `${drivers == null ? "It" : "The return"} was not sent to the marketplace. ${err.message}` };
+    }
+  }, [offerJob]);
 
   /** Takes a job back. False when a driver accepted it first. */
   const withdrawOffer = useCallback(async (bookingDbId) => {
     const { data, error } = await supabase.rpc("withdraw_job_offer", { p_booking_id: bookingDbId });
     if (error) throw officeError(error);
     await load();
+    announce();
     return data === true;
   }, [load]);
 
@@ -59,5 +95,5 @@ export function useJobOffers(bookings) {
     [bookings, offers],
   );
 
-  return { bookings: withOffers, marketplaceReady: ready, offerJob, withdrawOffer };
+  return { bookings: withOffers, marketplaceReady: ready, offerJob, offerCreated, withdrawOffer };
 }
