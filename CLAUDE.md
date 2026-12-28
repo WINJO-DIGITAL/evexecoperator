@@ -250,3 +250,14 @@ User report: "Send Payment Link" failed. Logs of the attempt (28/12/2026 14:25):
 - **Rules** in `src/lib/operator/paymentLink.js` (`payLinkBlock`), mirroring the website's `lib/payable.js`: change both together. Not for paid, cancelled, declined, no-show, unpriced or unaccepted bookings, or return legs.
 - Sending sets `payment_method = "Payment link"` first: that is what lets the website take a payment for a **completed or invoiced** job. Put back if the email is refused.
 - Each send is written to `booking_audit_log` (`field = 'payment_link'`, `Email` / `Text` / `Copy`), shown under the button and in the Activity log. "Text" means Messages was opened, not that it was sent.
+
+## Update — 2026-12-28: Google review requests
+
+Owner request. The morning after a journey each customer is asked **once, ever** for a Google review: by email when there is one, otherwise a two-tap text for the office (Today, Texts to Send). Never both. No Twilio, no new cron, no new cost.
+
+- **Website:** `lib/reviewRequests.js`, run at the end of the daily `/api/reminders/trigger`. Completed journeys from yesterday back seven days (for jobs marked Completed late); a return trip waits until the return is done. Wording: `reviewRequest` in `lib/emailContent.js` and `reviewText`. Tests: `tests/unit/review-requests.test.cjs`.
+- **Who has been asked:** `notification_log`, `type = 'review_request'`, one row per email and phone of the person. If that cannot be read, nobody is asked that day. To stop someone being asked, add such a row.
+- **Link:** `brand.review_url` on the business's row; EV Exec's is built in (`EV_EXEC.reviewUrl` in `lib/brand.js`). A business with no link asks nobody. The privacy policy names the request only for a business that sends it.
+- **Operator app:** kind `review` in `lib/operator/textTasks.js`; an unsent one drops off after 14 days.
+- **Database:** `evexec/supabase/migrations/20261228160404_review_request_texts.sql` allows the `review` kind (applied 28/12/2026).
+- **Rules (Google's and UK consumer law):** ask everyone in the same neutral words. Never offer anything for a review, never ask only happy customers, never add a "how was it?" step that sends unhappy ones elsewhere, no offers or booking links in the message (that would make it marketing).

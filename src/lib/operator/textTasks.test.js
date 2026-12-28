@@ -30,6 +30,19 @@ describe("textTasksFrom", () => {
   });
 });
 
+describe("review requests", () => {
+  const review = (b) => textTasksFrom([{ id: "r", kind: "review", customer_name: "Amy", bookings: booking(b) }], [], "2026-10-15");
+  it("shows for a finished journey, for two weeks", () => {
+    expect(review({ status: "Completed", travel_date: "2026-10-14" })[0]).toMatchObject({ label: "Google review request" });
+    expect(review({ status: "Completed", travel_date: "2026-10-01" })).toHaveLength(1);
+    expect(review({ status: "Completed", travel_date: "2026-09-30" })).toHaveLength(0);
+  });
+  it("goes if the job is reopened or cancelled", () => {
+    expect(review({ status: "Cancelled", travel_date: "2026-10-14" })).toHaveLength(0);
+    expect(review({ status: "Dispatched", travel_date: "2026-10-14" })).toHaveLength(0);
+  });
+});
+
 describe("smsHref", () => {
   it("keeps only digits and + in the number and encodes the message", () => {
     expect(smsHref("07700 900 000", "Hi & bye")).toBe("sms:07700900000?&body=Hi%20%26%20bye");
