@@ -15,6 +15,7 @@ import { bookingStatusColor } from "@/lib/operator/statusColor";
 import { reverseTarget, reverseLabel } from "@/lib/operator/statusFlow";
 import ETACountdown from "./ETACountdown";
 import DriverChoice from "./DriverChoice";
+import PaymentLinkSender from "./PaymentLinkSender";
 import FlightVerificationCard from "@/components/FlightVerificationCard";
 import { fmtTime, fmtDateTime, fmtDayDate } from "@/lib/dates";
 import { looksLikeAirport } from "@/lib/bookingUtils";
@@ -152,8 +153,8 @@ const PAYMENT_STATES = [
 ];
 
 // How the customer is paying — surfaced at dispatch so the driver knows what
-// to expect. "Card" is normally set automatically when a Stripe payment link
-// is paid, but is offered here too so the operator can record it manually
+// to expect. "Card" is normally set automatically when the customer pays
+// online, but is offered here too so the operator can record it manually
 // (e.g. the customer paid by card in person, or over the phone).
 const PAYMENT_METHODS = ["Cash", "Card", "Bank Transfer"];
 
@@ -558,9 +559,7 @@ export default function BookingDetailDrawer({
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
-  const [linkBusy, setLinkBusy] = useState(false);
   const [editMode, setEditMode] = useState(false);
-  const [linkResult, setLinkResult] = useState(null);
   const { profile: operatorProfile } = useOperator();
   const operatorBusinessName = brandFrom(operatorProfile.tenant).name || "";
   const operatorContactPhone = operatorProfile.tenant?.contact_phone || null;
@@ -619,17 +618,6 @@ export default function BookingDetailDrawer({
     await onUpdateBooking?.(bookingId, fields);
     setEditMode(false);
   }, [bookingId, onUpdateBooking]);
-
-  const sendPaymentLink = useCallback(async () => {
-    if (!onSendPaymentLink) return;
-    setLinkBusy(true);
-    try {
-      const data = await onSendPaymentLink(bookingId);
-      if (data?.url) setLinkResult({ id: bookingId, ...data });
-    } finally {
-      setLinkBusy(false);
-    }
-  }, [onSendPaymentLink, bookingId]);
 
   const confirmDelete = useCallback(async () => {
     setDeleteBusy(true);
@@ -930,7 +918,7 @@ export default function BookingDetailDrawer({
                 <Row icon={PoundSterling} label="Price" value={isReturnLeg(booking) ? "Paid with the outbound booking" : booking.price} />
                 <div className="flex items-start gap-3">
                   <CreditCard className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#A07D32]" />
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs text-slate-600">Payment</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <PaymentBadge
@@ -958,52 +946,13 @@ export default function BookingDetailDrawer({
                     {confirmationHref(booking, { businessName: operatorBusinessName, contactPhone: operatorContactPhone }) && (
                       <a
                         href={confirmationHref(booking, { businessName: operatorBusinessName, contactPhone: operatorContactPhone })}
-                        className="mt-3 ml-0 inline-flex items-center gap-2 rounded-xl border border-amber-500/40 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/10"
+                        className="mt-3 ml-0 inline-flex items-center gap-2 rounded-xl border border-amber-500/40 px-3.5 py-2 text-xs font-semibold text-[#8A6A1F] transition hover:bg-amber-500/10"
                       >
                         <Send className="h-3.5 w-3.5" />Text confirmation to customer
                       </a>
                     )}
-                    {onSendPaymentLink && (booking.paymentStatus ?? "Unpaid") !== "Paid" && !isReturnLeg(booking) && (
-                      <button
-                        type="button"
-                        onClick={sendPaymentLink}
-                        disabled={linkBusy}
-                        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-black transition hover:bg-amber-400 disabled:opacity-60"
-                      >
-                        {linkBusy ? (
-                          <><Loader2 className="h-3.5 w-3.5 animate-spin" />Sending…</>
-                        ) : (
-                          <><Send className="h-3.5 w-3.5" />Send Payment Link</>
-                        )}
-                      </button>
-                    )}
-                    {linkResult && linkResult.id === booking.id && (
-                      <div className="mt-3 space-y-2">
-                        <p className="text-xs text-slate-400">
-                          {linkResult.emailed
-                            ? `Emailed to ${linkResult.emailTo}.`
-                            : linkResult.emailError
-                              ? `Email not sent: ${linkResult.emailError}`
-                              : "No email on file."}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {linkResult.smsHref && (
-                            <a
-                              href={linkResult.smsHref}
-                              className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/10"
-                            >
-                              <Send className="h-3.5 w-3.5" />Text link to customer
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => navigator.clipboard?.writeText(linkResult.url).catch(() => {})}
-                            className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/5"
-                          >
-                            Copy link
-                          </button>
-                        </div>
-                      </div>
+                    {onSendPaymentLink && !isReturnLeg(booking) && (
+                      <PaymentLinkSender key={booking.id} booking={booking} onSend={(method, extra) => onSendPaymentLink(booking.id, method, extra)} />
                     )}
                   </div>
                 </div>
