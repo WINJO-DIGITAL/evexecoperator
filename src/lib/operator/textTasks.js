@@ -16,19 +16,25 @@ const KIND_LABEL = {
   en_route: "Driver on the way",
   arrived: "Driver arrived",
   quote: "Price quote",
+  review: "Google review request",
 };
 
 const DONE = ["Completed", "Cancelled"];
 const CANCEL_KINDS = ["cancellation", "cancelled", "rejection"];
+// A review request is written the day after the journey (website, lib/reviewRequests.js).
+// Unsent after two weeks it drops off the list: too late to ask.
+const REVIEW_DAYS = 14;
+const daysSince = (date, today) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000);
 
 /**
  * One list, oldest first, without texts that no longer make sense: the
  * booking's date has passed, or the job is finished (a cancellation notice
- * still shows for a cancelled booking).
+ * still shows for a cancelled booking, and a review request for a finished one).
  */
 export function textTasksFrom(opRows, partnerRows, todayUk) {
   const keep = (kind, b) => {
     if (!b) return false;
+    if (kind === "review") return b.status === "Completed" && !!b.travel_date && daysSince(b.travel_date, todayUk) <= REVIEW_DAYS;
     if (b.travel_date && b.travel_date < todayUk) return false;
     if (DONE.includes(b.status) && !CANCEL_KINDS.includes(kind)) return false;
     return true;
