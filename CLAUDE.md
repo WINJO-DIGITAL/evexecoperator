@@ -259,5 +259,5 @@ Owner request. The morning after a journey each customer is asked **once, ever**
 - **Who has been asked:** `notification_log`, `type = 'review_request'`, one row per email and phone of the person. If that cannot be read, nobody is asked that day. To stop someone being asked, add such a row.
 - **Link:** `brand.review_url` on the business's row; EV Exec's is built in (`EV_EXEC.reviewUrl` in `lib/brand.js`). A business with no link asks nobody. The privacy policy names the request only for a business that sends it.
 - **Operator app:** kind `review` in `lib/operator/textTasks.js`; an unsent one drops off after 14 days.
-- **Database:** `evexec/supabase/migrations/20261228160000_review_request_texts.sql` allows the `review` kind. Apply it before the website goes live (without it the texts fail and are retried the next day; emails still work).
+- **Database:** `evexec/supabase/migrations/20261228160404_review_request_texts.sql` allows the `review` kind (applied 28/12/2026).
 - **Rules (Google's and UK consumer law):** ask everyone in the same neutral words. Never offer anything for a review, never ask only happy customers, never add a "how was it?" step that sends unhappy ones elsewhere, no offers or booking links in the message (that would make it marketing).
