@@ -6,6 +6,7 @@ import { AssignSheet } from "@/components/operator/DriverChoice";
 import { useOperatorToast } from "@/components/operator/Toast";
 import { useOperator } from "@/components/operator/OperatorContext";
 import { supabase } from "@/lib/supabase";
+import { LINK_METHOD } from "@/lib/operator/paymentLink";
 
 // The booking detail drawer and every action in it (accept/reject, status,
 // driver, notes, priority, payment, edit, return journey, delete), shared by
@@ -31,6 +32,7 @@ export function useBookingDrawer(api, drivers) {
     marketplaceReady,
     offerJob,
     withdrawOffer,
+    refetch,
   } = api;
   const toast = useOperatorToast();
   const { openNewBooking } = useOperator();
@@ -152,40 +154,21 @@ export function useBookingDrawer(api, drivers) {
     }
   }, [updateBooking, toast]);
 
-  const handleSendPaymentLink = useCallback(async (id) => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      if (!token) {
-        toast({ message: "Please sign in again to send a payment link.", type: "error" });
-        return;
-      }
-      const res = await fetch("/api/payment-link", {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ref: id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast({ message: data?.error ?? "Could not create payment link.", type: "error" });
-        return;
-      }
-      // Reflect the method locally so the badge/chip update immediately.
-      await updatePaymentMethod(id, "Payment link").catch(() => {});
-      setSelectedBooking((prev) => (prev?.id === id ? { ...prev, paymentMethod: "Payment link" } : prev));
-      toast({
-        message: data?.emailed
-          ? `Payment link emailed to ${data.emailTo}.`
-          : data?.smsHref
-            ? "Payment link ready. Tap \"Text link to customer\" to send it."
-            : `Payment link created${data?.emailError ? `, but the email failed: ${data.emailError}` : "."}`,
-        type: data?.emailed || data?.smsHref ? "success" : "error",
-      });
-      return data;
-    } catch (err) {
-      toast({ message: err?.message ?? "Could not create payment link.", type: "error" });
-    }
-  }, [updatePaymentMethod, toast]);
+  // Throws with the reason when nothing was sent, so the sender shows it in place.
+  const handleSendPaymentLink = useCallback(async (id, method, { email } = {}) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) throw new Error("Please sign in again to send a payment link.");
+    const res = await fetch("/api/payment-link", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ ref: id, method, email }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error ?? "The payment link couldn't be sent. Try again.");
+    setSelectedBooking((prev) => (prev?.id === id ? { ...prev, paymentMethod: LINK_METHOD, ...(data.emailTo ? { email: data.emailTo } : {}) } : prev));
+    Promise.resolve(refetch?.()).catch(() => {}); // the lists behind the drawer
+    return data;
+  }, [refetch]);
 
   const handleCreateReturn = useCallback((booking) => {
     const rawPrice = booking.price !== "TBC" ? booking.price.replace(/[^0-9.]/g, "") : "";

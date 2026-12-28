@@ -164,14 +164,16 @@ function bookingUnavailable(b) {
 function paymentReceived(b, { receiptUrl, now } = {}) {
   const w = when(b.travel_date, b.travel_time);
   const amount = money(getPrice(b));
+  // Paid after the journey, from a payment link: nothing about reminders or the day.
+  const done = b.status === 'Completed';
   return build(`Payment received${amount ? ` (${amount})` : ''}: ${w} (Ref ${b.ref})`, {
-    audience: 'customer', preheader: `Thank you. Your ${w} transfer is paid and confirmed.`,
+    audience: 'customer', preheader: done ? `Thank you. Your ${w} transfer is paid.` : `Thank you. Your ${w} transfer is paid and confirmed.`,
     status: { label: 'Paid', tone: 'green' }, title: 'Thank you, your transfer is paid',
     when: whenFor(b, now),
-    intro: [`Hi ${first(b.customer_name)}, we've received your payment${amount ? ` of ${amount}` : ''}. There is nothing else to do until the day.`],
-    steps: ['We remind you a week before and the day before.', 'On the day, your driver texts you when they are on the way.'],
+    intro: [`Hi ${first(b.customer_name)}, we've received your payment${amount ? ` of ${amount}` : ''}. ${done ? 'There is nothing more to pay. Thank you for travelling with us.' : 'There is nothing else to do until the day.'}`],
+    steps: done ? undefined : ['We remind you a week before and the day before.', 'On the day, your driver texts you when they are on the way.'],
     button: receiptUrl ? { label: 'View your receipt', url: receiptUrl } : { label: 'View your booking', url: bookingPage(b) },
-    links: [calendarLink(b)],
+    links: done ? [] : [calendarLink(b)],
     sections: journeySections(b),
   });
 }

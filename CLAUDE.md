@@ -240,3 +240,13 @@ Audit of assigning and the marketplace (owner request): the marketplace button w
 - **Also shown:** drivers who marked the day off (`useDaysOff`), vehicle notes, and what the customer pays beside the driver's pay (`fareHint`; office only, never sent to drivers). Taking a driver off a job asks first.
 - **New Booking:** the job can go straight to the marketplace, with its own pay for the return leg (optional). The booking is saved first; `offerCreated()` never throws, so a refused offer is reported without inviting a duplicate booking.
 - **Several screens hold their own offers** (`useJobOffers`): a change is announced to all of them, and again 4 seconds later for the number of phones notified.
+
+## Update — 2026-12-28: payment links go to the booking page, by email, text or copy
+
+User report: "Send Payment Link" failed. Logs of the attempt (28/12/2026 14:25): sign-in, booking and business details were read, then it stopped at the Stripe step, before Resend. The route made its own Stripe checkout with this app's **own copy** of `STRIPE_SECRET_KEY`, which was missing or refused (which of the two could not be seen); the website's key works. That booking also had no email address. Raw Stripe checkout links also expire after 24 hours.
+
+- **Now** `/api/payment-link` never calls Stripe. The link is the booking page (`<site_url>/booking?id=`, the same as in the Booking Confirmed email): the website takes the card payment and marks the booking Paid. Don't bring a Stripe key back into this app for payment links. `src/lib/server/stripeAccount.ts` is gone; another business still needs a ready connected account (checked in the route).
+- **Chooser** (`PaymentLinkSender.jsx`, in the booking): Email (type an address if there is none; it is saved only once the email is accepted), Text Message (the office's own phone, no Twilio), Copy Link. Failures stay on screen with the reason.
+- **Rules** in `src/lib/operator/paymentLink.js` (`payLinkBlock`), mirroring the website's `lib/payable.js`: change both together. Not for paid, cancelled, declined, no-show, unpriced or unaccepted bookings, or return legs.
+- Sending sets `payment_method = "Payment link"` first: that is what lets the website take a payment for a **completed or invoiced** job. Put back if the email is refused.
+- Each send is written to `booking_audit_log` (`field = 'payment_link'`, `Email` / `Text` / `Copy`), shown under the button and in the Activity log. "Text" means Messages was opened, not that it was sent.

@@ -4,6 +4,7 @@ import { formatDistanceToNow, parseISO } from "date-fns";
 import { History, ArrowRight, UserCog, CreditCard, Tag, type LucideIcon } from "lucide-react";
 import type { DbAuditLogEntry, BookingStatus } from "@/lib/database.types";
 import StatusBadge from "@/components/StatusBadge";
+import { SENT_WORDS } from "@/lib/operator/paymentLink";
 
 interface Props {
   entries: DbAuditLogEntry[];
@@ -15,6 +16,7 @@ const FIELD_CONFIG: Record<string, { label: string; icon: LucideIcon }> = {
   status: { label: "Status Changed", icon: Tag },
   driver: { label: "Driver Assignment", icon: UserCog },
   payment_status: { label: "Payment Status", icon: CreditCard },
+  payment_link: { label: "Payment Link Sent", icon: CreditCard },
 };
 
 export default function AuditLogTab({ entries, heading = "Activity Log" }: Props) {
@@ -55,9 +57,16 @@ function AuditLogEntryCard({ entry }: { entry: DbAuditLogEntry }) {
       </div>
 
       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-        <ValueLabel field={entry.field} value={entry.old_value} />
-        <ArrowRight size={11} className="text-[#A07D32] shrink-0" />
-        <ValueLabel field={entry.field} value={entry.new_value} />
+        {/* A payment link was sent: something that happened, not a change from one value to another. */}
+        {entry.field === "payment_link" ? (
+          <span className="text-xs text-slate-600">{(SENT_WORDS as Record<string, string>)[entry.new_value ?? ""] ?? entry.new_value}</span>
+        ) : (
+          <>
+            <ValueLabel field={entry.field} value={entry.old_value} />
+            <ArrowRight size={11} className="text-[#A07D32] shrink-0" />
+            <ValueLabel field={entry.field} value={entry.new_value} />
+          </>
+        )}
       </div>
 
       <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100">

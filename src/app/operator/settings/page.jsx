@@ -946,10 +946,10 @@ function IntegrationSettings({ toast }) {
           />
           <IntegrationItem
             name="Stripe"
-            description="Payment links + auto-reconcile webhook (mark Paid on payment)"
+            description="Customers pay on your website. The booking marks itself Paid."
             connected={true}
             actionLabel="Live"
-            onAction={() => toast({ message: "Stripe payment links are live. Manage keys in the Vercel environment settings.", type: "success" })}
+            onAction={() => toast({ message: "Card payments are taken on the website. Send a link from any unpaid booking.", type: "success" })}
           />
         </div>
       </div>
