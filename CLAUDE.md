@@ -261,3 +261,13 @@ Owner request. The morning after a journey each customer is asked **once, ever**
 - **Operator app:** kind `review` in `lib/operator/textTasks.js`; an unsent one drops off after 14 days.
 - **Database:** `evexec/supabase/migrations/20261228160404_review_request_texts.sql` allows the `review` kind (applied 28/12/2026).
 - **Rules (Google's and UK consumer law):** ask everyone in the same neutral words. Never offer anything for a review, never ask only happy customers, never add a "how was it?" step that sends unhappy ones elsewhere, no offers or booking links in the message (that would make it marketing).
+
+## Update — 2026-12-29: customer texts laid out in sections
+
+Owner request: the booking confirmation text was one solid block. Every text a customer gets now has **one blank line between sections**, and a link goes on its own line under its label. Use the shared helper, never hand-joined strings: `textSections([...])` (a section is a line or an array of lines; empty ones are dropped, so there is never a gap for something missing). It is in `evexec/lib/textSections.js`, `evexecoperator/src/lib/textSections.js` and `evexecdriverapp/lib/customer-sms.ts`; keep the three the same.
+
+- **Confirmed** (Accept in the Operator app, the website's accept link, the drawer's "Text confirmation to customer"): opening line with the business name and reference; journey; payment link; free cancellation and terms; questions. The "EV Exec:" prefix is gone because the first line names the business.
+- **Also re-spaced:** journey unavailable, cancelled by customer, request received, price quote, payment link, driver on the way, driver arrived. The Driver App's receipt text had lost all its gaps (`.filter(Boolean)` removed the blank lines).
+- **Already fine:** both reminders, the review request, and the emails. Emails: only the gap between a paragraph and the first section (14px, now 22px like the rest) and a blank line between links in the plain-text version (`emailTemplate.js` and its copy `template.js`).
+- **Database texts** (office-made booking confirmed, booking cancelled): `evexec/supabase/pending/20261229150000_customer_texts_spaced.sql`. **Not applied yet**: the owner runs it in the Supabase SQL editor, then it moves to `migrations/` and the baseline.
+- A text already waiting in Texts to Send keeps its old layout.

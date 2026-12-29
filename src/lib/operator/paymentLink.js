@@ -3,6 +3,7 @@
 // the card payment and marks the booking Paid. It never expires and always shows
 // the current price (a Stripe checkout link dies after 24 hours).
 import { ON_ROAD_STATUSES } from "./bookingBuckets";
+import { textSections } from "@/lib/textSections";
 
 export const LINK_METHOD = "Payment link";
 
@@ -32,12 +33,10 @@ export const SENT_WORDS = { Email: "Emailed", Text: "Text opened", Copy: "Link c
 /** The text the office sends from its own phone. */
 export function payLinkText({ first, amount, url, when = "", done = false, ref, brand = {} }) {
   const trip = `${brand.name ? `${brand.name} ` : ""}transfer${when ? ` on ${when}` : ""}`;
-  return [
-    `Hi ${first || "there"}, you can pay ${amount} by card for your ${trip} here:`,
-    url,
-    "",
+  return textSections([
+    [`Hi ${first || "there"}, you can pay ${amount} by card for your ${trip} here:`, url],
     `Booking reference: ${ref}`,
     brand.phone ? `Any questions, call ${brand.phone}.` : null,
     `Thank you${done ? " for travelling with us" : ""}${brand.name ? `, ${brand.name}` : ""}`,
-  ].filter((l) => l !== null).join("\n");
+  ]);
 }

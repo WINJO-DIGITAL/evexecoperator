@@ -3,6 +3,7 @@
 // opens with it filled in and the office presses Send). Dates are DD/MM/YYYY,
 // times HH:MM UK, as everywhere in EV Exec.
 import { fmtDate } from "@/lib/dates";
+import { textSections } from "@/lib/textSections";
 import { smsHref } from "@/lib/operator/textTasks";
 
 const dayDiff = (from, to) => {
@@ -23,13 +24,12 @@ export function whenText(travelDate, today) {
  *  paragraph is separated by a blank line. */
 export function reminderMessage(b, today, { businessName = "EV Exec", contactPhone = null } = {}) {
   const first = (b.customer || "").trim().split(/\s+/)[0] || "there";
-  const paragraphs = [
+  return textSections([
     `Hi ${first}, reminder: your ${businessName} transfer is ${whenText(b.travelDate, today)}.`,
-    [b.route && b.route !== "—" ? b.route : null, `${fmtDate(b.travelDate)} at ${b.time}`].filter(Boolean).join("\n"),
+    [b.route && b.route !== "—" ? b.route : null, `${fmtDate(b.travelDate)} at ${b.time}`],
     b.driverId && b.driver ? `Your driver is ${b.driver}.` : null,
     contactPhone ? `Questions: ${contactPhone}` : null,
-  ].filter(Boolean);
-  return paragraphs.join("\n\n");
+  ]);
 }
 
 /** Two-tap sms: link for the reminder, or null when there is nothing to send. */

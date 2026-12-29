@@ -23,8 +23,8 @@ describe("quoteText", () => {
     const t = quoteText(base);
     expect(t).toMatch(/^Hello Sam, thank you for your enquiry with EV Exec\./);
     expect(t).toContain("For Manchester Airport to Kirkham on 08/12/2026 at 18:30, we can do it for £170.");
-    expect(t).toContain("To go ahead, tap: https://example.test/quote-response?t=a&r=yes");
-    expect(t).toContain("Not going ahead, tap: https://example.test/quote-response?t=a&r=no");
+    expect(t).toContain("\n\nTo go ahead, tap:\nhttps://example.test/quote-response?t=a&r=yes\n\n");
+    expect(t).toContain("Not going ahead, tap:\nhttps://example.test/quote-response?t=a&r=no\n\n");
     expect(t).toContain("Or leave it and we will not take it any further.");
     expect(t).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
