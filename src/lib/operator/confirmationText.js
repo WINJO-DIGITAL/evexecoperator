@@ -3,6 +3,7 @@
 // text), with the booking page as the payment link. It sends nothing itself:
 // the office opens Messages with it filled in and presses Send.
 import { fmtDate } from "@/lib/dates";
+import { textSections } from "@/lib/textSections";
 import { smsHref } from "@/lib/operator/textTasks";
 import { freeCancellationLine } from "@/lib/email/cancellation";
 
@@ -41,21 +42,17 @@ export function confirmationMessage(b, { businessName = "", contactPhone = null 
   const named = businessName ? `${businessName} ` : "";
   const route = b.route && b.route !== "—" ? b.route.replace(/\s*→\s*/g, " to ") : null;
   const cancel = b.travelDate && b.time && b.time !== "—" ? freeCancellationLine(policyFields(b)) : "";
-  const lines = [
+  return textSections([
     `Hi ${first}, your ${named}booking ${b.id} is confirmed.`,
-    route,
-    b.travelDate && b.time ? `${fmtDate(b.travelDate)} at ${b.time}` : null,
-    b.returnJourney ? `Return: ${returnWhen(b)}` : null,
-    "",
-    b.dbId && b.paymentStatus !== "Paid" ? `Pay by card or choose cash: ${bookingPageUrl(b.dbId)}` : null,
-    "",
-    "",
-    cancel || null,
-    "",
+    [
+      route,
+      b.travelDate && b.time ? `${fmtDate(b.travelDate)} at ${b.time}` : null,
+      b.returnJourney ? `Return: ${returnWhen(b)}` : null,
+    ],
+    b.dbId && b.paymentStatus !== "Paid" ? ["Pay by card or choose cash:", bookingPageUrl(b.dbId)] : null,
+    cancel,
     contactPhone ? `Questions? ${displayPhone(contactPhone)}` : null,
-  ].filter((l) => l !== null);
-  // Collapse repeated blank lines, so each paragraph has exactly one gap.
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
+  ]);
 }
 
 /** Two-tap sms: link for the confirmation, or null when the booking has no phone number. */

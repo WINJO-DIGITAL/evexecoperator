@@ -3,7 +3,7 @@ import { bookingConfirmed, bookingUnavailable } from "@/lib/email/content.js";
 import { freeCancellationLine } from "@/lib/email/cancellation.js";
 import { brandFor } from "@/lib/email/brand.js";
 import { loadBrand } from "@/lib/server/brands";
-import { bookingResponseText, journeyWhen } from "@/lib/bookingResponseText";
+import { bookingResponseText, journeyLines, journeyWhen } from "@/lib/bookingResponseText";
 import { adminClient, getCaller } from "@/lib/server/staff";
 import { queueCustomerText, wantsCustomerText } from "@/lib/server/smsTask";
 
@@ -100,7 +100,7 @@ export async function POST(req: Request) {
   const siteOwn = (brand.site || "").replace(/\/$/, "");
   const payUrl = siteOwn ? `${siteOwn}/booking?id=${encodeURIComponent(str(b.id))}` : "";
   const smsText = bookingResponseText({
-    accepted, brand, first, ref, when, payUrl,
+    accepted, brand, first, ref, when, journey: journeyLines(b), payUrl,
     needsPayment: needsPayment(b) && !!payUrl, freeCancellation: freeCancellationLine(b) || "",
   });
 

@@ -55,7 +55,7 @@ describe("confirmationMessage", () => {
   it("puts a blank line between each paragraph", () => {
     const text = confirmationMessage(booking, { businessName: "EV Exec", contactPhone: "07721070370" });
     expect(text).not.toMatch(/\n\n\n/);
-    expect(text).toMatch(/is confirmed\.\n[^\n]+\n[^\n]+\n\nPay by card/);
+    expect(text).toMatch(/is confirmed\.\n\n[^\n]+\n[^\n]+\n\nPay by card or choose cash:\nhttps:\/\/[^\n]+\n\n/);
     expect(text).toMatch(/\n\nQuestions\? 07721 070370$/);
   });
 

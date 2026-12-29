@@ -2,6 +2,7 @@
 // then Open Messages and Send from the office's own phone). One place for the wording.
 // Dates are DD/MM/YYYY and times are 24-hour HH:MM (house style); plain strings are
 // rearranged, never parsed as dates.
+import { textSections } from "@/lib/textSections";
 
 export function ddmmyyyy(d) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ""));
@@ -35,16 +36,13 @@ export function quoteText({ businessName, customerName, from, to, date, time, re
   const route = [from, to].filter(Boolean).join(" to ") || "your journey";
   const when = [ddmmyyyy(date), hhmm(time) && `at ${hhmm(time)}`].filter(Boolean).join(" ");
   const back = returnDate ? ` with the return on ${ddmmyyyy(returnDate)}${hhmm(returnTime) ? ` at ${hhmm(returnTime)}` : ""}` : "";
-  const lines = [
+  return textSections([
     `Hello ${firstName(customerName)}, thank you for your enquiry${businessName ? ` with ${businessName}` : ""}.`,
-    "",
     `For ${route}${when ? ` on ${when}` : ""}${back}, we can do it for ${quotePrice(price)}.`,
-    "",
-    `To go ahead, tap: ${yesUrl}`,
-    `Not going ahead, tap: ${noUrl}`,
+    ["To go ahead, tap:", yesUrl],
+    ["Not going ahead, tap:", noUrl],
     "Or leave it and we will not take it any further.",
-  ];
-  return lines.join("\n");
+  ]);
 }
 
 /** sms: link with the message pre-written (same format as the other two-tap texts). */

@@ -230,6 +230,9 @@ function renderEmail(spec) {
   const linkRow = links.length
     ? `<p style="${FONT}margin:0 0 22px;font-size:15px;line-height:22px">${links.map(l => `<a href="${esc(l.url)}" style="color:${BRAND.goldText};font-weight:700;text-decoration:underline">${esc(l.label)}</a>`).join('<span style="color:#b9bfcc">&nbsp;&nbsp;·&nbsp;&nbsp;</span>')}</p>`
     : (buttons ? '<div style="height:14px;line-height:14px;font-size:0">&nbsp;</div>' : '');
+  // A paragraph straight before a section gets the same 22px gap as between sections.
+  const lead = !buttons && !linkRow && !(spec.steps || []).length && (spec.sections || []).length
+    ? '<div style="height:8px;line-height:8px;font-size:0">&nbsp;</div>' : '';
   const help = helpFor(audience, brand);
 
   return `<!doctype html><html lang="en-GB" xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><meta name="format-detection" content="telephone=no,date=no,address=no"><title>${esc(spec.title)}</title></head>`
@@ -251,7 +254,7 @@ function renderEmail(spec) {
     + whenBlock(spec.when, tone)
     + (spec.intro || []).filter(x => !blank(x)).map(p).join('')
     + stepsBlock(spec.steps)
-    + buttons + linkRow
+    + buttons + linkRow + lead
     + (spec.sections || []).map(detailsBlock).join('')
     + (blank(spec.note) ? '' : p(spec.note))
     + `</td></tr>`
@@ -276,8 +279,7 @@ function renderText(spec) {
   }
   (spec.intro || []).filter(x => !blank(x)).forEach(x => out.push(plain(x), ''));
   if (spec.steps && spec.steps.length) { spec.steps.forEach((s, i) => out.push(`${i + 1}. ${plain(s)}`)); out.push(''); }
-  [spec.button, spec.button2, ...(spec.links || [])].filter(b => b && b.url).forEach(b => out.push(`${b.label}: ${b.url}`));
-  if (spec.button || spec.button2 || (spec.links || []).length) out.push('');
+  [spec.button, spec.button2, ...(spec.links || [])].filter(b => b && b.url).forEach(b => out.push(`${b.label}: ${b.url}`, ''));
   (spec.sections || []).forEach(sec => {
     if (sec.heading) out.push(sec.heading.toUpperCase());
     if (sec.quote) out.push(plain(sec.quote));
