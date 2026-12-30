@@ -1,3 +1,4 @@
+import { greetingName } from "@/lib/greetingName";
 import { paymentLink } from "@/lib/email/content.js";
 import { brandFor } from "@/lib/email/brand.js";
 import { when } from "@/lib/email/template.js";
@@ -116,7 +117,7 @@ export async function POST(req: Request) {
   if (logErr) console.error("Payment link not logged:", logErr.message);
 
   const text = payLinkText({
-    first: String(b.customer_name ?? "").trim().split(/\s+/)[0],
+    first: greetingName(b.customer_name),
     amount: `£${Number.isInteger(amount) ? amount : amount.toFixed(2)}`,
     url, when: when(b.travel_date, b.travel_time), done: b.status === "Completed", ref: b.ref, brand,
   });

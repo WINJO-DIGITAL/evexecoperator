@@ -7,6 +7,7 @@
 // is enough. Dates DD/MM/YYYY, times HH:MM (UK).
 
 import { renderEmail, renderText, when, longDate, hhmm, relativeDay, esc, mapsSearch, mapsDirections, calendarUrl } from './template.js';
+import { greetingName } from '../greetingName.js';
 import { classLabel } from '../operator/vehicleClass.js';
 import { getStops, getPrice, onPriceList, paymentLine, needsPayment } from './format.js';
 import * as P from './cancellation.js';
@@ -20,7 +21,7 @@ const SITE = () => {
   const override = s === 'https://www.evexec.co.uk' ? process.env.EVEXEC_SITE_URL : '';
   return (override || s).replace(/\/$/, '');
 };
-const first = (n) => String(n || '').trim().split(/\s+/)[0] || 'there';
+const first = (n) => greetingName(n);
 const oneLine = (s) => String(s == null ? '' : s).replace(/[\r\n]+/g, ', ').replace(/\s+/g, ' ').trim();
 const money = (n) => (n == null || n === '' || isNaN(Number(n)) ? null : `£${Number(n).toFixed(2)}`);
 const tel = (p) => (p ? { html: `<a href="tel:${esc(String(p).replace(/\s+/g, ''))}" style="color:#0f1b33;text-decoration:underline">${esc(p)}</a>`, text: String(p) } : null);

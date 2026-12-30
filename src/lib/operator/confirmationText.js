@@ -2,6 +2,7 @@
 // wording as the website's confirmation text (its two-tap "booking confirmed"
 // text), with the booking page as the payment link. It sends nothing itself:
 // the office opens Messages with it filled in and presses Send.
+import { greetingName } from "@/lib/greetingName";
 import { fmtDate } from "@/lib/dates";
 import { textSections } from "@/lib/textSections";
 import { smsHref } from "@/lib/operator/textTasks";
@@ -38,7 +39,7 @@ const returnWhen = (b) =>
 
 /** The text for a booking (`b` is the operator app's booking shape). */
 export function confirmationMessage(b, { businessName = "", contactPhone = null } = {}) {
-  const first = (b.customer || "").trim().split(/\s+/)[0] || "there";
+  const first = greetingName(b.customer);
   const named = businessName ? `${businessName} ` : "";
   const route = b.route && b.route !== "—" ? b.route.replace(/\s*→\s*/g, " to ") : null;
   const cancel = b.travelDate && b.time && b.time !== "—" ? freeCancellationLine(policyFields(b)) : "";

@@ -271,3 +271,7 @@ Owner request: the booking confirmation text was one solid block. Every text a c
 - **Already fine:** both reminders, the review request, and the emails. Emails: only the gap between a paragraph and the first section (14px, now 22px like the rest) and a blank line between links in the plain-text version (`emailTemplate.js` and its copy `template.js`).
 - **Database texts** (office-made booking confirmed, booking cancelled): `evexec/supabase/pending/20261229150000_customer_texts_spaced.sql`. **Not applied yet**: the owner runs it in the Supabase SQL editor, then it moves to `migrations/` and the baseline.
 - A text already waiting in Texts to Send keeps its old layout.
+
+## Update — 2026-12-30: customers greeted by name, not title
+
+A customer who typed "MR JOSEPH T EXAMPLE" got "Hello MR". Every customer text and email now uses `greetingName()` (`evexec/lib/greetingName.js`, `evexecoperator/src/lib/greetingName.js`, `evexecdriverapp/lib/greeting-name.ts`; keep the three the same): titles are skipped, all-capitals names are tidied, and "Mr Smith" stays "Mr Smith". Never greet with the first word of the name. The two texts the database writes use the full name, unchanged.
