@@ -1,5 +1,6 @@
 "use client";
 
+import { greetingName } from "@/lib/greetingName";
 import { useMemo, useState } from "react";
 import { ChevronRight, Mail, Phone, Plus, Search, X } from "lucide-react";
 import { useBookings, ukDateDaysAgo } from "@/hooks/operator/useBookings";
@@ -68,7 +69,7 @@ function CustomerPanel({ customer, onClose, onOpenBooking, onNewBooking }) {
         </div>
         <div className="border-t border-slate-100 p-4">
           <button onClick={onNewBooking} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 px-4 py-3 text-sm font-semibold text-black hover:bg-amber-400">
-            <Plus className="h-4 w-4" /> New booking for {customer.name.split(" ")[0]}
+            <Plus className="h-4 w-4" /> New booking for {greetingName(customer.name, "customer")}
           </button>
         </div>
       </div>

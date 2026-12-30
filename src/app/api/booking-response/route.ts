@@ -1,3 +1,4 @@
+import { greetingName } from "@/lib/greetingName";
 import { createClient } from "@supabase/supabase-js";
 import { bookingConfirmed, bookingUnavailable } from "@/lib/email/content.js";
 import { freeCancellationLine } from "@/lib/email/cancellation.js";
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
   const { data: b } = await db.from("bookings").select("*").eq("ref", ref).maybeSingle();
   if (!b) return json({ ok: false, channel: null, error: "Booking not found." }, 200);
 
-  const first = str(b.customer_name).split(/\s+/)[0] || "there";
+  const first = greetingName(b.customer_name);
   const email = str(b.customer_email);
   const phone = str(b.customer_phone);
   const when = journeyWhen(b);

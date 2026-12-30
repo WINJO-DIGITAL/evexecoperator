@@ -2,6 +2,7 @@
 // then Open Messages and Send from the office's own phone). One place for the wording.
 // Dates are DD/MM/YYYY and times are 24-hour HH:MM (house style); plain strings are
 // rearranged, never parsed as dates.
+import { greetingName } from "@/lib/greetingName";
 import { textSections } from "@/lib/textSections";
 
 export function ddmmyyyy(d) {
@@ -27,17 +28,13 @@ export function parsePrice(raw) {
   return { value: v };
 }
 
-export function firstName(full) {
-  return String(full || "").trim().split(/\s+/)[0] || "there";
-}
-
 /** The text itself. yesUrl / noUrl are the customer's reply links. */
 export function quoteText({ businessName, customerName, from, to, date, time, returnDate, returnTime, price, yesUrl, noUrl }) {
   const route = [from, to].filter(Boolean).join(" to ") || "your journey";
   const when = [ddmmyyyy(date), hhmm(time) && `at ${hhmm(time)}`].filter(Boolean).join(" ");
   const back = returnDate ? ` with the return on ${ddmmyyyy(returnDate)}${hhmm(returnTime) ? ` at ${hhmm(returnTime)}` : ""}` : "";
   return textSections([
-    `Hello ${firstName(customerName)}, thank you for your enquiry${businessName ? ` with ${businessName}` : ""}.`,
+    `Hello ${greetingName(customerName)}, thank you for your enquiry${businessName ? ` with ${businessName}` : ""}.`,
     `For ${route}${when ? ` on ${when}` : ""}${back}, we can do it for ${quotePrice(price)}.`,
     ["To go ahead, tap:", yesUrl],
     ["Not going ahead, tap:", noUrl],

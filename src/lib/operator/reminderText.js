@@ -2,6 +2,7 @@
 // the website uses for its own reminders, written for a two-tap text (Messages
 // opens with it filled in and the office presses Send). Dates are DD/MM/YYYY,
 // times HH:MM UK, as everywhere in EV Exec.
+import { greetingName } from "@/lib/greetingName";
 import { fmtDate } from "@/lib/dates";
 import { textSections } from "@/lib/textSections";
 import { smsHref } from "@/lib/operator/textTasks";
@@ -23,7 +24,7 @@ export function whenText(travelDate, today) {
 /** The message text for a booking (no greeting name means "there"). Each
  *  paragraph is separated by a blank line. */
 export function reminderMessage(b, today, { businessName = "EV Exec", contactPhone = null } = {}) {
-  const first = (b.customer || "").trim().split(/\s+/)[0] || "there";
+  const first = greetingName(b.customer);
   return textSections([
     `Hi ${first}, reminder: your ${businessName} transfer is ${whenText(b.travelDate, today)}.`,
     [b.route && b.route !== "—" ? b.route : null, `${fmtDate(b.travelDate)} at ${b.time}`],
